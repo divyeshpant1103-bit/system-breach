@@ -1,187 +1,111 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Scroll Exhibit Prototype</title>
-<style>
-  :root {
-    --bg: #07070a;
-    --fg: #f2f0ea;
-    --muted: #8a8a93;
-    --accent: #ff5a1f;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { background: var(--bg); color: var(--fg); font-family: "Helvetica Neue", Arial, sans-serif; }
-  body { overflow-x: hidden; }
-
-  /* thin page progress bar */
-  .page-progress { position: fixed; top: 0; left: 0; height: 2px; width: 100%; background: var(--accent); transform-origin: 0 50%; transform: scaleX(0); z-index: 50; }
-
-  nav { position: fixed; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; padding: 22px 5vw; z-index: 40; mix-blend-mode: difference; font-size: 13px; letter-spacing: .15em; text-transform: uppercase; }
-  nav a { color: #fff; text-decoration: none; margin-left: 24px; }
-  nav .logo { font-weight: 700; margin-left: 0; }
-
-  /* ---------- HERO ---------- */
-  .hero { height: 320vh; position: relative; }
-  .hero-sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; display: grid; place-items: center; }
-  .glow { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; background: radial-gradient(circle, rgba(255,90,31,.35), transparent 60%); filter: blur(40px); opacity: .0; will-change: transform, opacity; }
-  .counter { position: absolute; left: 5vw; bottom: 6vh; font-size: clamp(64px, 14vw, 220px); font-weight: 800; line-height: .85; font-variant-numeric: tabular-nums; letter-spacing: -.04em; }
-  .counter small { font-size: .18em; color: var(--muted); letter-spacing: .1em; margin-left: .4em; }
-  .title { font-size: clamp(40px, 9vw, 150px); font-weight: 800; white-space: nowrap; will-change: transform, letter-spacing, opacity; text-align: center; }
-  .tagline { position: absolute; top: 62%; width: 100%; text-align: center; color: var(--muted); font-size: clamp(14px, 1.6vw, 22px); letter-spacing: .08em; will-change: opacity, transform; }
-  .hint { position: absolute; right: 5vw; bottom: 6vh; font-size: 12px; letter-spacing: .25em; text-transform: uppercase; color: var(--muted); }
-
-  /* ---------- EXHIBITS ---------- */
-  .exhibits { position: relative; }              /* height is set in JS: panels * 100vh */
-  .ex-sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; }
-  .panel { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 0 5vw; gap: 4vw; will-change: transform, opacity; }
-  .panel .big { font-size: clamp(120px, 26vw, 420px); font-weight: 800; line-height: .8; color: transparent; -webkit-text-stroke: 2px var(--fg); }
-  .panel h2 { font-size: clamp(28px, 4.5vw, 72px); line-height: 1.02; margin-bottom: 18px; }
-  .panel p { color: var(--muted); font-size: clamp(14px, 1.4vw, 20px); max-width: 38ch; line-height: 1.5; }
-  .panel .tag { display: inline-block; margin-bottom: 18px; color: var(--accent); font-size: 12px; letter-spacing: .25em; text-transform: uppercase; }
-  .ex-index { position: absolute; right: 5vw; top: 50%; transform: translateY(-50%); font-size: 13px; letter-spacing: .2em; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 12px; z-index: 5; }
-  .ex-index .line { width: 1px; height: 120px; background: #2a2a31; position: relative; }
-  .ex-index .line i { position: absolute; left: 0; top: 0; width: 1px; height: 100%; background: var(--accent); transform-origin: 50% 0; transform: scaleY(0); }
-
-  /* ---------- OUTRO ---------- */
-  .outro { min-height: 100vh; display: grid; place-items: center; text-align: center; padding: 10vh 5vw; }
-  .reveal { opacity: 0; transform: translateY(40px); transition: opacity .9s ease, transform .9s cubic-bezier(.2,.7,.2,1); }
-  .reveal.in { opacity: 1; transform: none; }
-  .outro h3 { font-size: clamp(32px, 6vw, 96px); margin-bottom: 28px; }
-  .btn { display: inline-block; padding: 16px 34px; border: 1px solid var(--fg); color: var(--fg); text-decoration: none; letter-spacing: .2em; font-size: 13px; text-transform: uppercase; transition: background .3s, color .3s; }
-  .btn:hover { background: var(--fg); color: var(--bg); }
-
-  @media (max-width: 720px) {
-    .panel { grid-template-columns: 1fr; align-content: center; gap: 12px; }
-    .panel .big { font-size: 38vw; }
-    .ex-index { display: none; }
-    nav a:not(.logo) { display: none; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .reveal { transition: none; opacity: 1; transform: none; }
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EVENT NAME | Utopia GEU</title>
+  <meta name="description" content="A rogue AI has taken over the system. Log in with your team and take it back.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<div class="page-progress" id="pageProgress"></div>
+<body class="st-0 hud-off">
 
-<nav>
-  <a class="logo" href="#">YOURFEST'27</a>
-  <div><a href="#">Events</a><a href="#">Teams</a><a href="#">Contact</a></div>
-</nav>
+  <!-- ===== HUD: always on screen once the game starts ===== -->
+  <header class="hud" id="hud">
+    <a class="brand" href="./" aria-label="Utopia GEU"><img id="logo" src="assets/logo.png" alt="Utopia"></a>
 
-<!-- HERO -->
-<section class="hero" id="hero">
-  <div class="hero-sticky">
-    <div class="glow" id="glow"></div>
-    <h1 class="title" id="title">YOURFEST'27</h1>
-    <p class="tagline" id="tagline">Everything begins with a single spark.</p>
-    <div class="counter" id="counter">000<small>%</small></div>
-    <div class="hint">Scroll</div>
+    <div class="hud-mid">
+      <div class="hud-stage" id="hudStage">STAGE 1/4</div>
+      <div class="hud-objective" id="hudObjective">OBJECTIVE</div>
+      <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <div class="hud-right">
+      <div class="health" role="img" aria-label="System integrity">
+        <span class="health-label">System integrity</span>
+        <span class="bar"><i id="barFill"></i></span>
+        <b id="healthNum">100%</b>
+      </div>
+      <button class="skip" id="skip" type="button">Skip intro &#9656;</button>
+    </div>
+  </header>
+
+  <!-- ===== BACKDROP: title and blob that every stage sits on ===== -->
+  <div class="backdrop" aria-hidden="true">
+    <p class="presents">Utopia GEU presents</p>
+    <h1 class="title" id="title" data-event-name>EVENT NAME</h1>
+    <p class="tagline-null" id="taglineNull"></p>
+    <div class="blob-wrap" id="blobWrap"><div class="blob-fx" id="blobFx"><img class="blob" src="assets/blob.png" alt=""></div></div>
   </div>
-</section>
 
-<!-- EXHIBITS -->
-<section class="exhibits" id="exhibits">
-  <div class="ex-sticky">
-    <div class="ex-index"><span id="exCurrent">01</span><div class="line"><i id="exLine"></i></div><span id="exTotal">05</span></div>
+  <!-- ===== STAGES ===== -->
+  <main class="stages" id="stages">
 
-    <article class="panel"><div class="big">01</div><div><span class="tag">The first exhibit</span><h2>Tech Summit</h2><p>Engineering the future through disruptive innovations.</p></div></article>
-    <article class="panel"><div class="big">02</div><div><span class="tag">Exhibit two</span><h2>AI Summit</h2><p>Exploring the frontiers of artificial intelligence and machine learning.</p></div></article>
-    <article class="panel"><div class="big">03</div><div><span class="tag">Exhibit three</span><h2>Hackathon</h2><p>Build something real in a single sprint, from idea to demo.</p></div></article>
-    <article class="panel"><div class="big">04</div><div><span class="tag">Exhibit four</span><h2>Workshops</h2><p>Hands-on sessions with people who ship for a living.</p></div></article>
-    <article class="panel"><div class="big">05</div><div><span class="tag">Exhibit five</span><h2>Showcase</h2><p>Projects, prototypes and the teams behind them.</p></div></article>
-  </div>
-</section>
+    <!-- 0. PRESS START -->
+    <section class="stage s0 active" id="st0">
+      <h2 class="sr-only">Start</h2>
+      <button class="start" id="startBtn" type="button">Press start</button>
+      <p class="start-hint">or press Enter</p>
+      <p class="start-foot"><img src="assets/saturn.png" alt=""><span>Utopia GEU &middot; Graphic Era University's premier tech society</span></p>
+    </section>
 
-<!-- OUTRO -->
-<section class="outro">
-  <div>
-    <h3 class="reveal">From a single spark,<br>an infinite future.</h3>
-    <a class="btn reveal" href="#">Register now</a>
-  </div>
-</section>
+    <!-- 1. THE TAKEOVER -->
+    <section class="stage s1" id="st1">
+      <h2 class="sr-only">The takeover</h2>
+      <div class="integrity">
+        <span class="integrity-label" id="integrityLabel">System integrity</span>
+        <span class="integrity-row"><span class="integrity-num" id="bigNum">100</span><span class="integrity-pct">%</span></span>
+      </div>
+    </section>
 
-<script>
-(function () {
-  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    <!-- 2. TRANSMISSION -->
+    <section class="stage s2" id="st2">
+      <div class="story">
+        <p class="eyebrow">Incoming transmission</p>
+        <div class="chat" id="chat" aria-label="Message from NULL"></div>
+      </div>
+    </section>
 
-  const hero = document.getElementById('hero');
-  const title = document.getElementById('title');
-  const tagline = document.getElementById('tagline');
-  const counter = document.getElementById('counter');
-  const glow = document.getElementById('glow');
-  const exhibits = document.getElementById('exhibits');
-  const panels = [...exhibits.querySelectorAll('.panel')];
-  const exCurrent = document.getElementById('exCurrent');
-  const exTotal = document.getElementById('exTotal');
-  const exLine = document.getElementById('exLine');
-  const pageProgress = document.getElementById('pageProgress');
+    <!-- 3. MISSION MAP -->
+    <section class="stage s3" id="st3">
+      <div class="mapwrap">
+        <p class="eyebrow">Mission map</p>
+        <div class="map" id="map">
+          <div class="path" aria-hidden="true"><i></i></div>
+          <ol class="nodes" id="nodes"></ol>
+        </div>
+        <div class="detail" id="detail" aria-live="polite">
+          <span class="detail-meta" id="detailMeta"></span>
+          <h3 id="detailName"></h3>
+          <p id="detailText"></p>
+        </div>
+        <p class="legend">Each lock opens when you clear the one before it.</p>
+      </div>
+    </section>
 
-  const N = panels.length;
-  exTotal.textContent = String(N).padStart(2, '0');
+    <!-- 4. TEAM ACCESS -->
+    <section class="stage s4" id="st4">
+      <div class="login">
+        <p class="eyebrow">Team access</p>
+        <h2 id="loginTitle">Identify yourself.</h2>
+        <form id="loginForm" novalidate>
+          <label for="team">Team name</label>
+          <input id="team" name="team" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="40">
+          <label for="pass">Password</label>
+          <input id="pass" name="password" type="password" autocomplete="current-password">
+          <button class="btn" id="loginBtn" type="submit">Enter</button>
+          <p class="login-msg" id="loginMsg" role="status" aria-live="polite"></p>
+        </form>
+        <p class="login-note">Your team's password was emailed to you after registration. Lost it? Find a volunteer.</p>
+        <p class="demo-note" id="demoNote" hidden>Demo mode: team <b>demo</b>, password <b>demo</b>.</p>
+      </div>
+    </section>
+  </main>
 
-  // each exhibit gets one viewport of scroll
-  function sizeExhibits() { exhibits.style.height = (N * 100) + 'vh'; }
-  sizeExhibits();
+  <button class="cont" id="cont" type="button" hidden>Continue &#9656;</button>
 
-  // progress (0..1) of a tall section while its sticky child is pinned
-  function sectionProgress(el) {
-    const r = el.getBoundingClientRect();
-    return clamp(-r.top / (r.height - innerHeight));
-  }
-
-  // smoothed values so motion eases instead of snapping to scroll position
-  let sHero = 0, sEx = 0;
-
-  function frame() {
-    const tHero = sectionProgress(hero);
-    const tEx = sectionProgress(exhibits);
-    sHero = reduce ? tHero : lerp(sHero, tHero, 0.1);
-    sEx = reduce ? tEx : lerp(sEx, tEx, 0.1);
-
-    // HERO: counter climbs, title spreads and scales, tagline fades in, glow grows
-    counter.firstChild.nodeValue = String(Math.round(sHero * 100)).padStart(3, '0');
-    title.style.transform = 'scale(' + (1 + sHero * 0.55) + ')';
-    title.style.letterSpacing = (sHero * 0.35) + 'em';
-    title.style.opacity = 1 - clamp((sHero - 0.7) / 0.3);
-    const tg = clamp((sHero - 0.25) / 0.3) * (1 - clamp((sHero - 0.75) / 0.2));
-    tagline.style.opacity = tg;
-    tagline.style.transform = 'translateY(' + ((1 - clamp((sHero - 0.25) / 0.3)) * 30) + 'px)';
-    glow.style.opacity = clamp(sHero * 1.4) * (1 - clamp((sHero - 0.85) / 0.15));
-    glow.style.transform = 'scale(' + (0.4 + sHero * 1.2) + ')';
-
-    // EXHIBITS: float position through the list, crossfade neighbours
-    const pos = sEx * (N - 1);
-    panels.forEach((p, i) => {
-      const d = pos - i;                       // <0 upcoming, >0 passed
-      const o = 1 - clamp(Math.abs(d));
-      p.style.opacity = o;
-      p.style.transform = 'translateY(' + (-d * 70) + 'px) scale(' + (1 - Math.abs(d) * 0.06) + ')';
-      p.style.pointerEvents = o > 0.5 ? 'auto' : 'none';
-    });
-    exCurrent.textContent = String(Math.round(pos) + 1).padStart(2, '0');
-    exLine.style.transform = 'scaleY(' + sEx + ')';
-
-    // whole-page progress bar
-    const max = document.documentElement.scrollHeight - innerHeight;
-    pageProgress.style.transform = 'scaleX(' + clamp(scrollY / max) + ')';
-
-    requestAnimationFrame(frame);
-  }
-  requestAnimationFrame(frame);
-
-  // simple reveal-on-enter for the outro
-  const io = new IntersectionObserver(entries => {
-    entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-  }, { threshold: 0.3 });
-  document.querySelectorAll('.reveal').forEach((el, i) => { el.style.transitionDelay = (i * 120) + 'ms'; io.observe(el); });
-
-  addEventListener('resize', sizeExhibits);
-})();
-</script>
+  <script src="script.js"></script>
 </body>
 </html>
