@@ -1,0 +1,8 @@
+node_modules/
+.env
+platform/data/*.db
+platform/data/*.db-*
+platform/data/backups/
+credentials*.csv
+jar
+.DS_Store

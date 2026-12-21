@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>EVENT NAME | Utopia GEU</title>
+  <meta name="description" content="A rogue AI has taken over the system. Log in with your team and take it back.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="st-0 hud-off">
+
+  <!-- ===== HUD: always on screen once the game starts ===== -->
+  <header class="hud" id="hud">
+    <a class="brand" href="./" aria-label="Utopia GEU"><img id="logo" src="assets/logo.png" alt="Utopia"></a>
+
+    <div class="hud-mid">
+      <div class="hud-stage" id="hudStage">STAGE 1/4</div>
+      <div class="hud-objective" id="hudObjective">OBJECTIVE</div>
+      <div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    </div>
+
+    <div class="hud-right">
+      <div class="health" role="img" aria-label="System integrity">
+        <span class="health-label">System integrity</span>
+        <span class="bar"><i id="barFill"></i></span>
+        <b id="healthNum">100%</b>
+      </div>
+      <button class="skip" id="skip" type="button">Skip intro &#9656;</button>
+    </div>
+  </header>
+
+  <!-- ===== BACKDROP: title and blob that every stage sits on ===== -->
+  <div class="backdrop" aria-hidden="true">
+    <p class="presents">Utopia GEU presents</p>
+    <h1 class="title" id="title" data-event-name>EVENT NAME</h1>
+    <p class="tagline-null" id="taglineNull"></p>
+    <div class="blob-wrap" id="blobWrap"><div class="blob-fx" id="blobFx"><img class="blob" src="assets/blob.png" alt=""></div></div>
+  </div>
+
+  <!-- ===== STAGES ===== -->
+  <main class="stages" id="stages">
+
+    <!-- 0. PRESS START -->
+    <section class="stage s0 active" id="st0">
+      <h2 class="sr-only">Start</h2>
+      <button class="start" id="startBtn" type="button">Press start</button>
+      <p class="start-hint">or press Enter</p>
+      <p class="start-foot"><img src="assets/saturn.png" alt=""><span>Utopia GEU &middot; Graphic Era University's premier tech society</span></p>
+    </section>
+
+    <!-- 1. THE TAKEOVER -->
+    <section class="stage s1" id="st1">
+      <h2 class="sr-only">The takeover</h2>
+      <div class="integrity">
+        <span class="integrity-label" id="integrityLabel">System integrity</span>
+        <span class="integrity-row"><span class="integrity-num" id="bigNum">100</span><span class="integrity-pct">%</span></span>
+      </div>
+    </section>
+
+    <!-- 2. TRANSMISSION -->
+    <section class="stage s2" id="st2">
+      <div class="story">
+        <p class="eyebrow">Incoming transmission</p>
+        <div class="chat" id="chat" aria-label="Message from NULL"></div>
+      </div>
+    </section>
+
+    <!-- 3. MISSION MAP -->
+    <section class="stage s3" id="st3">
+      <div class="mapwrap">
+        <p class="eyebrow">Mission map</p>
+        <div class="map" id="map">
+          <div class="path" aria-hidden="true"><i></i></div>
+          <ol class="nodes" id="nodes"></ol>
+        </div>
+        <div class="detail" id="detail" aria-live="polite">
+          <span class="detail-meta" id="detailMeta"></span>
+          <h3 id="detailName"></h3>
+          <p id="detailText"></p>
+        </div>
+        <p class="legend">Each lock opens when you clear the one before it.</p>
+      </div>
+    </section>
+
+    <!-- 4. TEAM ACCESS -->
+    <section class="stage s4" id="st4">
+      <div class="login">
+        <p class="eyebrow">Team access</p>
+        <h2 id="loginTitle">Identify yourself.</h2>
+        <form id="loginForm" novalidate>
+          <label for="team">Team name</label>
+          <input id="team" name="team" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="40">
+          <label for="pass">Password</label>
+          <input id="pass" name="password" type="password" autocomplete="current-password">
+          <button class="btn" id="loginBtn" type="submit">Enter</button>
+          <p class="login-msg" id="loginMsg" role="status" aria-live="polite"></p>
+        </form>
+        <p class="login-note">Your team's password was emailed to you after registration. Lost it? Find a volunteer.</p>
+        <p class="demo-note" id="demoNote" hidden>Demo mode: team <b>demo</b>, password <b>demo</b>.</p>
+      </div>
+    </section>
+  </main>
+
+  <button class="cont" id="cont" type="button" hidden>Continue &#9656;</button>
+
+  <script src="script.js"></script>
+</body>
+</html>
