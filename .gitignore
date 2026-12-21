@@ -1,8 +1,17 @@
 node_modules/
 .env
+<<<<<<< HEAD
 platform/data/*.db
 platform/data/*.db-*
 platform/data/backups/
 credentials*.csv
 jar
 .DS_Store
+=======
+.env.*
+*.db
+*.sqlite
+*.sqlite3
+.DS_Store
+npm-debug.log*
+>>>>>>> 47240e7c54087b09e38efa384ee1a3b96f302c04
