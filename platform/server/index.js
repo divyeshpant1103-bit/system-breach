@@ -12,6 +12,8 @@ const { createSession, getSessionTeam, deleteSession, cookieHeader, clearCookieH
 const { getTeamState, getSetting, setSetting } = require('./lib/timer');
 const { teamScore } = require('./lib/scoring');
 const { gameRoutes } = require('./routes/game');
+const { adminRoutes } = require('./routes/admin');
+const { leaderboardRoutes } = require('./routes/leaderboard');
 
 // Used so an unknown team name takes as long to reject as a wrong password (no name guessing by timing).
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', 10);
@@ -84,6 +86,9 @@ function createApp(db, opts = {}) {
 
       if (!team || !password || team.length > 64 || password.length > 128) return bad();
 
+      // The admin can close logins from the admin page.
+      if (getSetting(db, 'login_open') === '0') return res.status(403).json({ error: 'Login is closed' });
+
       const teamKey = `team:${req.ip}|${team.toLowerCase()}`;
       const ipKey = `ip:${req.ip}`;
       for (const [lim, key] of [[teamLimiter, teamKey], [ipLimiter, ipKey]]) {
@@ -131,24 +136,20 @@ function createApp(db, opts = {}) {
   // Challenges, flag submission, hints (see routes/game.js)
   app.use('/api', gameRoutes(db, { now, flagSecret, requireTeam }));
 
-  // ---------- admin (header: x-admin-key) ----------
-  app.get('/api/admin/status', requireAdmin, (req, res) => {
-    const teams = db.prepare('SELECT COUNT(*) AS n FROM teams').get().n;
-    res.json({ event_started_at: Number(getSetting(db, 'event_started_at')) || null, teams, now: now() });
-  });
+  // ---------- public leaderboard ----------
+  app.use('/api', leaderboardRoutes(db, { now }));
 
-  app.post('/api/admin/go', requireAdmin, (req, res) => {
-    const started = getSetting(db, 'event_started_at');
-    if (started) return res.status(409).json({ error: 'Event already started', event_started_at: Number(started) });
-    const t = now();
-    setSetting(db, 'event_started_at', t);
-    res.json({ ok: true, event_started_at: t });
-  });
+  // ---------- admin API (header: x-admin-key), see routes/admin.js ----------
+  app.use('/api/admin', adminRoutes(db, { now, requireAdmin }));
 
   // ---------- pages ----------
   const landingDir = path.join(__dirname, '..', '..', 'landing');
   const publicDir = path.join(__dirname, '..', 'public');
   if (fs.existsSync(landingDir)) app.use(express.static(landingDir));
+
+  // Projector leaderboard (public) and admin page (the page is static; its API needs the admin key).
+  app.use('/leaderboard', express.static(path.join(__dirname, '..', 'leaderboard')));
+  app.use('/admin', express.static(path.join(__dirname, '..', 'admin')));
 
   // /platform/ is only for logged-in teams; everyone else goes back to the landing page.
   app.use(

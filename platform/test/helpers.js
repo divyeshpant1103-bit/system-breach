@@ -31,7 +31,9 @@ async function start() {
   const me = async cookie => (await fetch(base + '/api/me', { headers: { cookie } })).json();
   const get = async (url, cookie) => (await fetch(base + url, { headers: { cookie } })).json();
   const go = () => post('/api/admin/go', {}, { 'x-admin-key': ADMIN });
-  return { db, clock, base, post, login, me, get, go, close: () => server.close() };
+  // Admin call with the right key: adm('POST', '/teams', {...}) -> Response
+  const adm = (method, url, body) => call(method, '/api/admin' + url, body, { 'x-admin-key': ADMIN });
+  return { db, clock, base, call, post, login, me, get, go, adm, close: () => server.close() };
 }
 
 module.exports = { start, PW, ADMIN, SECRET };

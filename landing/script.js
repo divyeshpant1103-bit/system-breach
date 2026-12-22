@@ -2,11 +2,7 @@
   /* ============================================================
      EDIT HERE: the things you will change most.
      ============================================================ */
-<<<<<<< HEAD
   const EVENT_NAME  = 'Hack & Seek';
-=======
-  const EVENT_NAME  = 'EVENT NAME';     // TODO: final event name (title, hero, browser tab)
->>>>>>> 47240e7c54087b09e38efa384ee1a3b96f302c04
   const LOGIN_URL   = '/api/login';     // TODO: POST { team, password } -> 200 on success, 401 on failure, 429 when rate limited
   const AFTER_LOGIN = '/platform/';     // TODO: where a logged-in team goes next
 

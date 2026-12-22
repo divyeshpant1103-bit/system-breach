@@ -7,12 +7,12 @@
 //        [--team-col "Team Name"] [--email-col "Email Address"] [--members-col "Member names"]
 //
 // Safe to re-run: teams whose name already exists are skipped (their password is NOT changed).
+// Late teams can also be added from the admin page.
 
 const fs = require('fs');
-const crypto = require('crypto');
-const bcrypt = require('bcryptjs');
 const { parse } = require('csv-parse/sync');
 const { openDb } = require('../server/db');
+const { createTeam, TeamError } = require('../server/lib/teams');
 
 // ---- read command-line options ----
 const args = process.argv.slice(2);
@@ -32,15 +32,6 @@ if (!file || file.startsWith('--')) {
   process.exit(1);
 }
 
-// ---- helpers ----
-// No 0/O/1/l/I so passwords are easy to read out loud and type.
-const ALPHABET = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-function makePassword(len = 8) {
-  let s = '';
-  for (let i = 0; i < len; i++) s += ALPHABET[crypto.randomInt(ALPHABET.length)];
-  return s;
-}
-const makeSeed = () => crypto.randomInt(1, 2 ** 32); // 32-bit, never 0
 const csvCell = v => `"${String(v).replace(/"/g, '""')}"`;
 
 // ---- read the CSV ----
@@ -51,24 +42,18 @@ if (rows.length && !(TEAM_COL in rows[0])) {
 }
 
 const db = openDb(dryRun ? ':memory:' : undefined);
-const exists = db.prepare('SELECT 1 FROM teams WHERE name = ?');
-const insert = db.prepare(
-  'INSERT INTO teams (name, password_hash, seed, members, contact_email) VALUES (?, ?, ?, ?, ?)'
-);
-
 const created = [];
 const skipped = [];
 
 for (const r of rows) {
   const name = (r[TEAM_COL] || '').trim();
-  if (!name) { skipped.push(['(blank name)', 'empty team name']); continue; }
-  if (name.toLowerCase() === 'demo') { skipped.push([name, 'reserved name']); continue; }
-  if (exists.get(name)) { skipped.push([name, 'already exists']); continue; }
-
-  const password = makePassword();
-  const hash = bcrypt.hashSync(password, 10);
-  insert.run(name, hash, makeSeed(), r[MEMBERS_COL] || null, r[EMAIL_COL] || null);
-  created.push({ team: name, password, email: r[EMAIL_COL] || '' });
+  try {
+    const team = createTeam(db, { name, members: r[MEMBERS_COL], email: r[EMAIL_COL] });
+    created.push({ team: team.name, password: team.password, email: r[EMAIL_COL] || '' });
+  } catch (err) {
+    if (err instanceof TeamError) skipped.push([name || '(blank name)', err.message]);
+    else throw err;
+  }
 }
 
 // ---- report ----
