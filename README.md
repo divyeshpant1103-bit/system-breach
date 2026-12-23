@@ -1,3 +1,14 @@
+<<<<<<< HEAD
+# Hack & Seek
+
+Story-based beginner CTF by Utopia GEU.
+
+    landing/    the landing page (served at /)
+    platform/   the server: Node + Express + SQLite (see docs/SETUP.md)
+    docs/       setup and notes
+
+Quick start: open docs/SETUP.md
+=======
 # System Breach (working title)
 
 A 90-minute, beginner-friendly, story-based CTF event for the Utopia GEU technical club. Teams of 2 or 3 take back a system from a rogue AI called NULL by finding flags. The event name is not final.
@@ -29,3 +40,4 @@ A 90-minute, beginner-friendly, story-based CTF event for the Utopia GEU technic
 
 - Never commit `.env`, API keys, the database file or real flags.
 - Flags and answers live on the server only.
+>>>>>>> 47240e7c54087b09e38efa384ee1a3b96f302c04

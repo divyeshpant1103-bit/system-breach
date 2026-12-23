@@ -251,3 +251,15 @@ body.st-4 .blob-wrap { left: 50%; width: min(70vw, 90vh); opacity: .16; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .blob { animation: none; }
 }
+
+
+/* ===== NULL faces ===== */
+.nf svg { display: block; width: 100%; height: auto; }
+.nf-start { width: 120px; margin: 0 auto 18px; }
+.nf-take { position: absolute; right: 28px; bottom: 28px; width: 150px; }
+.nf-story { width: 110px; margin-bottom: 14px; }
+.nf-login { width: 96px; margin: 0 auto 10px; }
+@media (max-width: 640px) {
+  .nf-take { right: 16px; bottom: 16px; width: 100px; }
+  .nf-start { width: 96px; }
+}

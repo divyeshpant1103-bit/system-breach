@@ -46,6 +46,7 @@
     <!-- 0. PRESS START -->
     <section class="stage s0 active" id="st0">
       <h2 class="sr-only">Start</h2>
+      <div class="nf nf-start" id="nf0" aria-hidden="true"></div>
       <button class="start" id="startBtn" type="button">Press start</button>
       <p class="start-hint">or press Enter</p>
       <p class="start-foot"><img src="assets/saturn.png" alt=""><span>Utopia GEU &middot; Graphic Era University's premier tech society</span></p>
@@ -54,6 +55,7 @@
     <!-- 1. THE TAKEOVER -->
     <section class="stage s1" id="st1">
       <h2 class="sr-only">The takeover</h2>
+      <div class="nf nf-take" id="nf1" aria-hidden="true"></div>
       <div class="integrity">
         <span class="integrity-label" id="integrityLabel">System integrity</span>
         <span class="integrity-row"><span class="integrity-num" id="bigNum">100</span><span class="integrity-pct">%</span></span>
@@ -63,6 +65,7 @@
     <!-- 2. TRANSMISSION -->
     <section class="stage s2" id="st2">
       <div class="story">
+        <div class="nf nf-story" id="nf2" aria-hidden="true"></div>
         <p class="eyebrow">Incoming transmission</p>
         <div class="chat" id="chat" aria-label="Message from NULL"></div>
       </div>
@@ -88,6 +91,7 @@
     <!-- 4. TEAM ACCESS -->
     <section class="stage s4" id="st4">
       <div class="login">
+        <div class="nf nf-login" id="nf4" aria-hidden="true"></div>
         <p class="eyebrow">Team access</p>
         <h2 id="loginTitle">Identify yourself.</h2>
         <form id="loginForm" novalidate>
@@ -106,6 +110,7 @@
 
   <button class="cont" id="cont" type="button" hidden>Continue &#9656;</button>
 
+  <script src="null.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

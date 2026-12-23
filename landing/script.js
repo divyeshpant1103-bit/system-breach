@@ -2,7 +2,7 @@
   /* ============================================================
      EDIT HERE: the things you will change most.
      ============================================================ */
-  const EVENT_NAME  = 'EVENT NAME';     // TODO: final event name (title, hero, browser tab)
+  const EVENT_NAME  = 'Hack & Seek';
   const LOGIN_URL   = '/api/login';     // TODO: POST { team, password } -> 200 on success, 401 on failure, 429 when rate limited
   const AFTER_LOGIN = '/platform/';     // TODO: where a logged-in team goes next
 
@@ -112,6 +112,15 @@
   /* ============================================================
      Stage 1: the takeover (time based)
      ============================================================ */
+  // NULL's face. Safe if null.js failed to load (the page still works without it).
+  const nfMood = {};
+  function nf(id, m) {
+    if (nfMood[id] === m || !window.NullFace) return;
+    nfMood[id] = m;
+    window.NullFace.mount(document.getElementById(id), m);
+  }
+  ['nf0', 'nf1', 'nf2', 'nf4'].forEach((id) => nf(id, 'idle'));
+
   let takeRun = 0, takeDone = false, typedRun = 0;
 
   function applyTake(t, resting) {
@@ -119,6 +128,7 @@
     setIntegrity(Math.round(100 * (1 - t)));
     setTheme(smooth(clamp((t - 0.35) / 0.4)));
     glitch = t < 0.4 ? 0 : (resting ? 0.55 : clamp((t - 0.4) / 0.6));
+    nf('nf1', t < 0.35 ? 'idle' : t < 0.75 ? 'glitch' : 'smug');
   }
   async function typeNull() {
     const run = ++typedRun;
@@ -242,7 +252,7 @@
 
   const say = (t, kind) => { msg.textContent = t; msg.className = 'login-msg' + (kind ? ' ' + kind : ''); };
   const bad = (t) => {
-    say(t, 'bad'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+    say(t, 'bad'); nf('nf4', fails >= 3 ? 'angry' : 'smug'); box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
   };
 
   form.addEventListener('submit', async (e) => {
@@ -251,7 +261,7 @@
     if (Date.now() < lockUntil) { bad('Cooling down. ' + Math.ceil((lockUntil - Date.now()) / 1000) + 's.'); return; }
     if (!team || !pass) { bad('Both fields. Do not waste my time.'); return; }
 
-    btn.disabled = true; say('Checking...');
+    btn.disabled = true; say('Checking...'); nf('nf4', 'typing');
     try {
       let ok = false, limited = false;
       if (DEMO) {
@@ -265,6 +275,7 @@
       }
       if (ok) {
         say('Access granted. Foothold established.', 'good');
+        nf('nf4', 'impressed');
         setIntegrity(10);
         await wait(1500);
         if (DEMO) { say('Demo mode: the real site would open ' + AFTER_LOGIN + ' now.', 'good'); btn.disabled = false; }
@@ -308,6 +319,7 @@
     if (HUD[i]) { hudStage.textContent = HUD[i].label; hudObjective.textContent = HUD[i].obj; }
     dots.forEach((d, k) => d.classList.toggle('on', k < i));
 
+    nf('nf2', 'smug'); nf('nf4', 'idle');
     if (i === 0) { resetTake(); resetStory(); resetMap(); }
     if (i === 1) { takeDone ? finishTake() : playTake(); }
     if (i === 2) { storyDone ? finishStory() : playStory(); }

@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin | Hack &amp; Seek</title>
+  <style>
+    :root { --bg:#15111d; --panel:#201a2e; --line:#352c48; --text:#f3d1ff; --muted:#a18bb8; --accent:#b57bff; --good:#7be0a5; --bad:#ff7b8a; --warn:#ffb02e; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; padding:20px; }
+    h1 { margin:0 0 4px; font-size:22px; } h2 { margin:0 0 10px; font-size:16px; color:var(--accent); }
+    section, .card { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; margin:14px 0; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .chip { background:#2c2340; border:1px solid var(--line); border-radius:999px; padding:3px 12px; color:var(--muted); font-size:13px; }
+    .chip.good { color:var(--good); border-color:var(--good); } .chip.warn { color:var(--warn); border-color:var(--warn); }
+    button { background:var(--accent); color:#1a1030; border:0; border-radius:8px; padding:7px 14px; font-weight:600; cursor:pointer; }
+    button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
+    button.danger { background:var(--bad); }
+    button:disabled { opacity:.5; cursor:default; }
+    input { background:#120e1a; color:var(--text); border:1px solid var(--line); border-radius:8px; padding:7px 10px; font:inherit; }
+    input[type=number] { width:90px; }
+    label { color:var(--muted); font-size:13px; display:flex; flex-direction:column; gap:3px; }
+    table { width:100%; border-collapse:collapse; } th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align:middle; }
+    th { color:var(--muted); font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+    td.num { font-variant-numeric:tabular-nums; }
+    .msg { min-height:1.4em; margin:6px 0 0; color:var(--muted); } .msg.bad { color:var(--bad); } .msg.good { color:var(--good); }
+    #toast { position:fixed; right:16px; bottom:16px; background:#2c2340; border:1px solid var(--line); padding:10px 16px; border-radius:10px; max-width:360px; display:none; }
+    #newCred code { font-size:20px; background:#120e1a; padding:3px 10px; border-radius:6px; color:var(--warn); user-select:all; }
+    .small { color:var(--muted); font-size:13px; }
+  </style>
+</head>
+<body>
+  <!-- Key entry -->
+  <section class="card" id="gate" style="max-width:380px; margin:12vh auto;">
+    <h1>Admin</h1>
+    <p class="small">Enter the ADMIN_PASSWORD from the server's .env file.</p>
+    <form id="gateForm" class="row">
+      <input id="keyInput" type="password" autocomplete="off" placeholder="Admin key">
+      <button type="submit">Enter</button>
+    </form>
+    <p class="msg" id="gateMsg"></p>
+  </section>
+
+  <!-- Main page -->
+  <main id="app" hidden>
+    <div class="row" style="justify-content:space-between">
+      <div><h1>Hack &amp; Seek admin</h1><div class="row" id="chips"></div></div>
+      <div class="row">
+        <button id="goBtn">Start event (Go)</button>
+        <button id="freezeBtn" class="ghost">Freeze leaderboard</button>
+        <a class="chip" href="/leaderboard/" target="_blank" rel="noopener">Open leaderboard</a>
+        <button id="lockBtn" class="ghost">Lock</button>
+      </div>
+    </div>
+
+    <section>
+      <h2>Teams</h2>
+      <table>
+        <thead><tr><th>#</th><th>Team</th><th>Score</th><th>Cleared</th><th>Where</th><th>Actions</th></tr></thead>
+        <tbody id="teamsBody"></tbody>
+      </table>
+      <p class="small" id="teamsEmpty" hidden>No teams yet. Import the CSV or add one below.</p>
+    </section>
+
+    <section>
+      <h2>Add a team</h2>
+      <form id="addForm" class="row" style="align-items:flex-end">
+        <label>Team name <input id="addName" maxlength="40" required></label>
+        <label>Members <input id="addMembers" maxlength="200"></label>
+        <label>Email <input id="addEmail" type="email" maxlength="200"></label>
+        <button type="submit">Add team</button>
+      </form>
+      <div id="newCred" hidden style="margin-top:12px">
+        <div>Login for <b id="credName"></b>: password <code id="credPass"></code></div>
+        <div class="small">Shown once. Copy it now; only a hash is stored. "Reset password" makes a new one.</div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Settings</h2>
+      <div class="row" style="margin-bottom:14px">
+        <label style="flex-direction:row; align-items:center; gap:8px; color:var(--text)"><input id="loginOpen" type="checkbox"> Team login open</label>
+        <label>Round 4 messages per team <input id="chatLimit" type="number" min="0" max="500"></label>
+        <button id="saveGeneral" class="ghost" style="align-self:flex-end">Save</button>
+      </div>
+      <table>
+        <thead><tr><th>Round</th><th>Minutes</th><th></th></tr></thead>
+        <tbody id="roundsBody"></tbody>
+      </table>
+      <p class="small" style="margin:14px 0 6px">Points and attempt rules. Scores are derived, so changes re-score everyone straight away.</p>
+      <table>
+        <thead><tr><th>Challenge</th><th>Points</th><th>Free wrong</th><th>Penalty each</th><th></th></tr></thead>
+        <tbody id="challengesBody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <div id="toast"></div>
+
+  <script>
+    // Everything dynamic is written with textContent / DOM nodes, never innerHTML.
+    const $ = (id) => document.getElementById(id);
+    let key = '';
+    try { key = sessionStorage.getItem('hs_admin_key') || ''; } catch (e) {}
+    let pollTimer = null, lastStatus = null;
+
+    function el(tag, props, ...kids) {
+      const e = document.createElement(tag);
+      for (const [k, v] of Object.entries(props || {})) {
+        if (k === 'onclick') e.onclick = v; else if (k === 'class') e.className = v; else e.setAttribute(k, v);
+      }
+      for (const kid of kids.flat()) e.append(kid instanceof Node ? kid : String(kid == null ? '' : kid));
+      return e;
+    }
+    function toast(text, bad) {
+      const t = $('toast'); t.textContent = text; t.style.display = 'block'; t.style.borderColor = bad ? 'var(--bad)' : 'var(--good)';
+      clearTimeout(toast.t); toast.t = setTimeout(() => { t.style.display = 'none'; }, 3500);
+    }
+    function lock(message) {
+      try { sessionStorage.removeItem('hs_admin_key'); } catch (e) {}
+      key = ''; clearInterval(pollTimer);
+      $('app').hidden = true; $('gate').hidden = false;
+      $('gateMsg').textContent = message || ''; $('gateMsg').className = 'msg bad';
+    }
+    async function api(path, method, body) {
+      const res = await fetch('/api/admin' + path, {
+        method: method || 'GET',
+        headers: Object.assign({ 'x-admin-key': key }, body ? { 'content-type': 'application/json' } : {}),
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) { lock('Wrong or missing admin key.'); throw new Error('auth'); }
+      if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
+      return data;
+    }
+    async function act(fn, okText) {
+      try { await fn(); if (okText) toast(okText); await refresh(); }
+      catch (e) { if (e.message !== 'auth') toast(e.message, true); }
+    }
+    const mmss = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+
+    // ---- Teams + status (refreshed every 5 s) ----
+    async function refresh() {
+      const [st, tm] = await Promise.all([api('/status'), api('/teams')]);
+      lastStatus = st;
+      const chips = $('chips'); chips.replaceChildren(
+        el('span', { class: 'chip ' + (st.event_started_at ? 'good' : 'warn') },
+          st.event_started_at ? 'Event started ' + new Date(st.event_started_at * 1000).toLocaleTimeString() : 'Event not started'),
+        el('span', { class: 'chip ' + (st.frozen_at ? 'warn' : '') }, st.frozen_at ? 'Leaderboard FROZEN' : 'Leaderboard live'),
+        el('span', { class: 'chip' }, st.teams + ' teams'));
+      $('goBtn').disabled = !!st.event_started_at;
+      $('freezeBtn').textContent = st.frozen_at ? 'Unfreeze leaderboard' : 'Freeze leaderboard';
+
+      $('teamsEmpty').hidden = tm.teams.length > 0;
+      $('teamsBody').replaceChildren(...tm.teams.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name)).map(teamRow));
+    }
+
+    function where(t) {
+      if (t.status === 'waiting') return 'waiting for Go';
+      if (t.status === 'finished') return 'finished';
+      return 'Round ' + t.current_round + ' (' + mmss(t.remaining_sec) + ' left)';
+    }
+    function teamRow(t) {
+      const actions = el('td', { class: 'row' });
+      if (t.status === 'running') {
+        actions.append(el('button', { class: 'ghost', onclick: () => {
+          if (confirm('Force-clear round ' + t.current_round + ' for "' + t.name + '"? They move on and earn 0 points for it.'))
+            act(() => api('/teams/' + t.id + '/force-clear', 'POST', { round: t.current_round }), 'Round cleared for ' + t.name);
+        } }, 'Force-clear R' + t.current_round));
+      }
+      actions.append(el('button', { class: 'ghost', onclick: () => {
+        if (!confirm('Make a new password for "' + t.name + '"? The old one stops working and they are logged out.')) return;
+        act(async () => { const r = await api('/teams/' + t.id + '/reset-password', 'POST', {}); showCred(r.name, r.password); });
+      } }, 'Reset password'));
+      return el('tr', {},
+        el('td', { class: 'num' }, t.rank), el('td', {}, el('b', {}, t.name), el('div', { class: 'small' }, t.members || '')),
+        el('td', { class: 'num' }, t.score), el('td', { class: 'num' }, t.rounds_cleared + '/4'), el('td', {}, where(t)), actions);
+    }
+    function showCred(name, pass) {
+      $('credName').textContent = name; $('credPass').textContent = pass; $('newCred').hidden = false;
+    }
+
+    // ---- Settings (loaded once, and after saving) ----
+    async function loadSettings() {
+      const s = await api('/settings');
+      $('loginOpen').checked = s.login_open; $('chatLimit').value = s.chat_msg_limit;
+      $('roundsBody').replaceChildren(...s.rounds.map((r) => {
+        const inp = el('input', { type: 'number', min: 1, max: 120, value: Math.round(r.duration_sec / 60) });
+        return el('tr', {}, el('td', {}, r.no + '. ' + r.title), el('td', {}, inp),
+          el('td', {}, el('button', { class: 'ghost', onclick: () =>
+            act(() => api('/rounds/' + r.no, 'POST', { duration_sec: Math.round(Number(inp.value) * 60) }), 'Saved round ' + r.no) }, 'Save')));
+      }));
+      $('challengesBody').replaceChildren(...s.challenges.map((c) => {
+        const pts = el('input', { type: 'number', min: 0, value: c.points });
+        const free = el('input', { type: 'number', min: 0, value: c.free_attempts });
+        const pen = el('input', { type: 'number', min: 0, value: c.penalty });
+        return el('tr', {}, el('td', {}, 'R' + c.round_no + ' ' + c.title), el('td', {}, pts), el('td', {}, free), el('td', {}, pen),
+          el('td', {}, el('button', { class: 'ghost', onclick: () =>
+            act(() => api('/challenges/' + c.slug, 'POST', { points: Number(pts.value), free_attempts: Number(free.value), penalty: Number(pen.value) }), 'Saved ' + c.slug) }, 'Save')));
+      }));
+    }
+
+    // ---- Buttons ----
+    $('goBtn').onclick = () => {
+      if (confirm('Start the event now? Every team\'s round 1 clock starts immediately. This can only be done once.'))
+        act(() => api('/go', 'POST', {}), 'Event started');
+    };
+    $('freezeBtn').onclick = () => act(() => api('/freeze', 'POST', { frozen: !(lastStatus && lastStatus.frozen_at) }),
+      lastStatus && lastStatus.frozen_at ? 'Leaderboard live again' : 'Leaderboard frozen');
+    $('lockBtn').onclick = () => lock('');
+    $('saveGeneral').onclick = () => act(async () => {
+      await api('/settings', 'POST', { login_open: $('loginOpen').checked, chat_msg_limit: Number($('chatLimit').value) });
+    }, 'Settings saved');
+    $('addForm').onsubmit = (e) => {
+      e.preventDefault();
+      act(async () => {
+        const r = await api('/teams', 'POST', { name: $('addName').value, members: $('addMembers').value, email: $('addEmail').value });
+        showCred(r.team.name, r.team.password); $('addForm').reset();
+      }, 'Team added');
+    };
+
+    // ---- Start ----
+    async function enter() {
+      $('gate').hidden = true; $('app').hidden = false;
+      try { await refresh(); await loadSettings(); }
+      catch (e) { return; } // wrong key: lock() already showed the gate
+      clearInterval(pollTimer);
+      pollTimer = setInterval(() => refresh().catch(() => {}), 5000);
+    }
+    $('gateForm').onsubmit = (e) => {
+      e.preventDefault();
+      key = $('keyInput').value; $('keyInput').value = '';
+      try { sessionStorage.setItem('hs_admin_key', key); } catch (err) {}
+      enter();
+    };
+    if (key) enter();
+  </script>
+</body>
+</html>

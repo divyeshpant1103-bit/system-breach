@@ -1,0 +1,16 @@
+{
+  "name": "hack-and-seek-platform",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "node --env-file=.env server/index.js",
+    "import": "node scripts/import-teams.js",
+    "test": "node --test test/auth-timer.test.js test/game.test.js test/admin.test.js test/null.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.0.0",
+    "csv-parse": "^5.5.0",
+    "express": "^4.22.3"
+  }
+}

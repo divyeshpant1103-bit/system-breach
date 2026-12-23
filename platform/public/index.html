@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hack &amp; Seek</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0b1424; color: #e8edf5; margin: 0; padding: 2rem; }
+    h1 { margin-top: 0; }
+    .big { font-size: 3rem; font-variant-numeric: tabular-nums; color: #ffb02e; }
+    li { margin: .3rem 0; }
+    button { padding: .5rem 1rem; }
+  </style>
+</head>
+<body>
+  <h1 id="team">Loading…</h1>
+  <p id="status"></p>
+  <div class="big" id="clock"></div>
+  <ul id="rounds"></ul>
+  <button id="logout">Log out</button>
+
+  <script>
+    // Placeholder page: proves login + timer work. The real game UI comes later.
+    // Everything is written with textContent, never innerHTML, so team names can't inject HTML.
+    let state = null, offset = 0;
+
+    async function load() {
+      const res = await fetch('/api/me');
+      if (res.status === 401) { location.href = '/'; return; }
+      state = await res.json();
+      offset = state.now - Math.floor(Date.now() / 1000); // server clock minus this device's clock
+      document.getElementById('team').textContent = state.team.name;
+      document.getElementById('status').textContent =
+        state.status === 'waiting' ? 'Waiting for the organisers to start the event…'
+        : state.status === 'finished' ? 'All rounds finished.'
+        : 'Round ' + state.current_round + ' is running.';
+      const ul = document.getElementById('rounds');
+      ul.replaceChildren();
+      for (const r of state.rounds) {
+        const li = document.createElement('li');
+        li.textContent = 'Round ' + r.no + ': ' + r.title + ' (' + r.state + ')';
+        ul.appendChild(li);
+      }
+    }
+
+    function tick() {
+      const el = document.getElementById('clock');
+      if (!state || state.status !== 'running') { el.textContent = ''; return; }
+      const cur = state.rounds.find(r => r.no === state.current_round);
+      const left = cur.deadline - (Math.floor(Date.now() / 1000) + offset);
+      if (left <= 0) { load(); return; } // round just ended: ask the server what's next
+      el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+    }
+
+    document.getElementById('logout').onclick = async () => {
+      await fetch('/api/logout', { method: 'POST' });
+      location.href = '/';
+    };
+
+    load();
+    setInterval(tick, 500);
+    setInterval(load, 10000);
+  </script>
+</body>
+</html>

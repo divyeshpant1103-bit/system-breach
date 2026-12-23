@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaderboard | Hack &amp; Seek</title>
+  <style>
+    :root { --bg:#15111d; --panel:#201a2e; --text:#f3d1ff; --muted:#a18bb8; --accent:#b57bff; --good:#7be0a5; --warn:#ffb02e; }
+    * { box-sizing: border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; padding: 2.5vh 4vw; }
+    header { display:flex; align-items:baseline; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:2vh; }
+    h1 { margin:0; font-size: clamp(28px, 4.5vw, 64px); letter-spacing:.02em; }
+    h1 span { color:var(--accent); }
+    .badge { font-size: clamp(14px, 1.6vw, 22px); padding:.3em .9em; border-radius:999px; border:1px solid var(--muted); color:var(--muted); }
+    .badge.frozen { border-color:var(--warn); color:var(--warn); }
+    table { width:100%; border-collapse:separate; border-spacing:0 .6vh; font-size: clamp(16px, 2.4vw, 36px); }
+    th { text-align:left; color:var(--muted); font-weight:500; font-size:.55em; letter-spacing:.18em; text-transform:uppercase; padding:0 .8em; }
+    td { background:var(--panel); padding:.45em .8em; }
+    td:first-child { border-radius:12px 0 0 12px; width:3.2em; color:var(--accent); font-weight:700; font-variant-numeric:tabular-nums; }
+    td:last-child { border-radius:0 12px 12px 0; }
+    tr.top1 td:first-child, tr.top1 td.score { color:var(--warn); }
+    .name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:40vw; }
+    .score, .time { font-variant-numeric:tabular-nums; text-align:right; }
+    th.score, th.time { text-align:right; }
+    .dots { letter-spacing:.25em; color:var(--good); white-space:nowrap; }
+    .dots .off { color:#4a3f5e; }
+    #status { color:var(--muted); font-size: clamp(12px, 1.2vw, 16px); margin-top:2vh; }
+    .empty { color:var(--muted); text-align:center; padding:4vh 0; font-size:1.2em; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Hack &amp; Seek <span>leaderboard</span></h1>
+    <div class="badge" id="badge">live</div>
+  </header>
+  <table>
+    <thead><tr><th>#</th><th>Team</th><th>Rounds</th><th class="time">Time</th><th class="score">Score</th></tr></thead>
+    <tbody id="body"></tbody>
+  </table>
+  <div class="empty" id="empty" hidden>No teams yet.</div>
+  <div id="status"></div>
+
+  <script>
+    // Everything is written with textContent, never innerHTML, so team names can't inject HTML.
+    const $ = (id) => document.getElementById(id);
+    const mmss = (s) => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+
+    function row(t, totalRounds) {
+      const tr = document.createElement('tr');
+      if (t.rank === 1) tr.className = 'top1';
+      const cell = (cls, text) => { const td = document.createElement('td'); if (cls) td.className = cls; td.textContent = text; tr.appendChild(td); return td; };
+      cell('', t.rank);
+      cell('name', t.name);
+      const dots = cell('dots', '');
+      for (let i = 0; i < totalRounds; i++) {
+        const d = document.createElement('span');
+        d.textContent = '\u25CF';
+        if (i >= t.rounds_cleared) d.className = 'off';
+        dots.appendChild(d);
+      }
+      cell('time', t.rounds_cleared ? mmss(t.total_time) : '-');
+      cell('score', t.score);
+      return tr;
+    }
+
+    async function load() {
+      try {
+        const res = await fetch('/api/leaderboard', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const d = await res.json();
+        const body = $('body');
+        body.replaceChildren(...d.teams.map((t) => row(t, d.total_rounds)));
+        $('empty').hidden = d.teams.length > 0;
+        const b = $('badge');
+        b.textContent = d.frozen ? 'FROZEN' : 'live';
+        b.className = 'badge' + (d.frozen ? ' frozen' : '');
+        $('status').textContent = d.frozen
+          ? 'Standings frozen at ' + new Date(d.as_of * 1000).toLocaleTimeString() + '. The final result is revealed at the end.'
+          : 'Updated ' + new Date().toLocaleTimeString() + '. Ranked by score, then rounds cleared, then lowest total time.';
+      } catch (e) {
+        $('status').textContent = 'Reconnecting...'; // keep showing the last data
+      }
+    }
+    load();
+    setInterval(load, 5000);
+  </script>
+</body>
+</html>
