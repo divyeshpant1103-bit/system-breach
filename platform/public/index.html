@@ -5,22 +5,91 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Hack &amp; Seek</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0b1424; color: #e8edf5; margin: 0; padding: 2rem; }
-    h1 { margin-top: 0; }
-    .big { font-size: 3rem; font-variant-numeric: tabular-nums; color: #ffb02e; }
-    li { margin: .3rem 0; }
-    button { padding: .5rem 1rem; }
+    :root { --bg:#15111d; --card:#201a2e; --line:#3a2f55; --fg:#f3e9ff; --muted:#a99bbd; --accent:#b57bff; --bad:#ff6d92; --good:#7be0a5;
+            --mono:ui-monospace,"JetBrains Mono",Menlo,monospace; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    body { font-family: Outfit, system-ui, sans-serif; background: radial-gradient(1200px 500px at 50% -10%, #33224f, var(--bg)) fixed; color: var(--fg); line-height: 1.45; min-height: 100vh; }
+    button, input { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .top { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; padding: 12px 20px; background: #15111dee; border-bottom: 1px solid var(--line); }
+    .label { font-family: var(--mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+    #team { font-size: 1.2rem; overflow-wrap: anywhere; }
+    #clock { font-family: var(--mono); font-size: 2.6rem; font-variant-numeric: tabular-nums; text-align: center; min-width: 5ch; }
+    #clock.low { color: var(--bad); animation: beat 1s infinite; }
+    @keyframes beat { 50% { opacity: .5; } }
+    .right { display: flex; justify-content: flex-end; align-items: center; gap: 18px; }
+    #score { font-family: var(--mono); font-size: 1.5rem; color: var(--good); text-align: right; }
+    #logout { background: none; border: 1px solid var(--line); border-radius: 999px; padding: 4px 14px; font-size: .9rem; }
+    main { max-width: 900px; margin: 0 auto; padding: 18px 16px 40px; }
+    #rounds { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    #rounds li { border-top: 4px solid var(--line); padding-top: 6px; font-size: .85rem; color: var(--muted); }
+    #rounds li.now { border-color: var(--accent); color: var(--fg); }
+    #rounds li.done { border-color: var(--good); }
+    #status { text-align: center; color: var(--muted); margin-bottom: 12px; }
+
+    .brief { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: center; margin-bottom: 18px; }
+    #mazeNull { width: 110px; }
+    .bubble { background: var(--card); border: 1px solid var(--accent); border-radius: 18px; padding: 14px 20px; }
+    .riddle { font-size: 1.5rem; font-weight: 600; margin: 4px 0; }
+    .help { color: var(--muted); font-size: .9rem; }
+    .rooms { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .room { display: grid; gap: 8px; justify-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; transition: transform .15s, border-color .15s; }
+    .room:hover { transform: translateY(-3px); border-color: var(--accent); }
+    .room img, .big-qr img { width: 100%; background: #fff; border-radius: 8px; }
+    .room span { font-size: .9rem; }
+    .room.seen { opacity: .5; }
+    .room.seen span::after { content: " \2713"; color: var(--good); }
+    .flag { display: flex; gap: 10px; }
+    .flag input { flex: 1; min-width: 0; font-family: var(--mono); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .flag button { background: var(--accent); color: #15111d; font-weight: 700; border: 0; border-radius: 12px; padding: 0 22px; }
+    .flag button:disabled { opacity: .5; }
+    #mazeMsg { min-height: 1.5em; margin: 6px 0 8px; font-family: var(--mono); }
+    #mazeMsg.bad { color: var(--bad); }
+    #mazeMsg.good { color: var(--good); }
+    .big-qr { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0b0912f5; border: 0; font-size: 1.3rem; }
+    .big-qr img { width: min(80vw, 68vh); }
+    @media (max-width: 620px) {
+      .rooms { grid-template-columns: repeat(2, 1fr); }
+      .top { padding: 10px 12px; gap: 8px; }
+      #clock { font-size: 1.8rem; }
+      #logout { display: none; }
+      .brief { grid-template-columns: 70px 1fr; gap: 10px; }
+      #mazeNull { width: 70px; }
+      .riddle { font-size: 1.15rem; }
+      #rounds li { font-size: .7rem; }
+    }
+    /* NULL's movements */
+    #mazeNull.move-idle { animation: look 5s ease-in-out infinite; }
+    #mazeNull.move-smug { animation: taunt .5s ease-in-out 3; }
+    #mazeNull.move-impressed { animation: jump .6s ease-out 3; }
+    @keyframes look { 0%, 100% { transform: none; } 25% { transform: translateX(-6px) rotate(-6deg); } 70% { transform: translateX(6px) rotate(6deg); } }
+    @keyframes taunt { 25% { transform: translateX(-10px) rotate(-10deg); } 75% { transform: translateX(10px) rotate(10deg); } }
+    @keyframes jump { 40% { transform: translateY(-20px) scale(1.08); } 70% { transform: translateY(2px) scale(.96); } }
+    body:has(#clock.low) #mazeNull svg { animation: panic .15s linear infinite; }
+    @keyframes panic { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
   </style>
 </head>
 <body>
-  <h1 id="team">Loading…</h1>
-  <p id="status"></p>
-  <div class="big" id="clock"></div>
-  <ul id="rounds"></ul>
-  <button id="logout">Log out</button>
+  <header class="top">
+    <div><p class="label">Team</p><h1 id="team">Loading…</h1></div>
+    <div id="clock" role="timer"></div>
+    <div class="right">
+      <div><p class="label">Score</p><p id="score">0</p></div>
+      <button id="logout">Log out</button>
+    </div>
+  </header>
+  <main>
+    <ul id="rounds"></ul>
+    <p id="status"></p>
+    <section id="maze" hidden></section>
+  </main>
 
+  <script src="null/null.js"></script>
+  <script src="maze-round.js"></script>
   <script>
-    // Placeholder page: proves login + timer work. The real game UI comes later.
     // Everything is written with textContent, never innerHTML, so team names can't inject HTML.
     let state = null, offset = 0;
 
@@ -28,19 +97,26 @@
       const res = await fetch('/api/me');
       if (res.status === 401) { location.href = '/'; return; }
       state = await res.json();
+      MazeRound.update(state, load);
       offset = state.now - Math.floor(Date.now() / 1000); // server clock minus this device's clock
       document.getElementById('team').textContent = state.team.name;
+      document.getElementById('score').textContent = state.score;
       document.getElementById('status').textContent =
         state.status === 'waiting' ? 'Waiting for the organisers to start the event…'
         : state.status === 'finished' ? 'All rounds finished.'
-        : 'Round ' + state.current_round + ' is running.';
+        : state.current_round === 1 ? '' : 'Round ' + state.current_round + ' is running.';
       const ul = document.getElementById('rounds');
       ul.replaceChildren();
       for (const r of state.rounds) {
         const li = document.createElement('li');
-        li.textContent = 'Round ' + r.no + ': ' + r.title + ' (' + r.state + ')';
+        li.textContent = r.no + '. ' + r.title;
+        li.title = r.state;
+        const running = state.status === 'running';
+        if (running && r.no === state.current_round) li.className = 'now';
+        else if (state.status === 'finished' || (running && r.no < state.current_round)) li.className = 'done';
         ul.appendChild(li);
       }
+      tick();
     }
 
     function tick() {
@@ -50,6 +126,7 @@
       const left = cur.deadline - (Math.floor(Date.now() / 1000) + offset);
       if (left <= 0) { load(); return; } // round just ended: ask the server what's next
       el.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+      el.classList.toggle('low', left < 120);
     }
 
     document.getElementById('logout').onclick = async () => {
