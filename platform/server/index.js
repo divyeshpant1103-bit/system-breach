@@ -12,6 +12,7 @@ const { createSession, getSessionTeam, deleteSession, cookieHeader, clearCookieH
 const { getTeamState, getSetting, setSetting } = require('./lib/timer');
 const { teamScore } = require('./lib/scoring');
 const { gameRoutes } = require('./routes/game');
+const { mazeRoutes } = require('./routes/maze');
 const { adminRoutes } = require('./routes/admin');
 const { leaderboardRoutes } = require('./routes/leaderboard');
 
@@ -135,6 +136,7 @@ function createApp(db, opts = {}) {
 
   // Challenges, flag submission, hints (see routes/game.js)
   app.use('/api', gameRoutes(db, { now, flagSecret, requireTeam }));
+  app.use('/api', mazeRoutes(db, { now, flagSecret, requireTeam }));
 
   // ---------- public leaderboard ----------
   app.use('/api', leaderboardRoutes(db, { now }));

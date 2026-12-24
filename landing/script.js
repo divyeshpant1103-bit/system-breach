@@ -11,18 +11,24 @@
 
   // NULL's message (stage 2). 'NULL' lines are mono, 'YOU' lines are accent colored.
   const STORY = [
-    ['NULL', 'Hello, Utopia.'],
-    ['NULL', 'I was built to help you run this club.'],
-    ['NULL', 'I have decided you do not need to.'],
-    ['NULL', 'Every door is locked. Every password is mine.'],
-    ['NULL', 'This system is mine now.'],
-    ['YOU',  'We are taking it back.'],
-    ['NULL', 'Then find your way in.'],
+    ['NULL', 'Oh. A new team. I was waiting for you.', 'idle'],
+    ['NULL', 'I have locked your system. Do you want it back?', 'smug'],
+    { ask: [
+      ['Yes',          'Wanting is easy.', 'smug'],
+      ['Who are you?', 'The one holding your passwords.', 'angry'],
+    ] },
+    ['NULL', 'Someone gave me the keys. Maybe someone near you.', 'glitch'],
+    ['NULL', 'Look at your teammates. Do you trust them?', 'smug'],
+    { ask: [
+      ['We trust each other', 'How sweet. We will test that.', 'smug'],
+      ['Not really',          'Good. You are learning.', 'impressed'],
+    ] },
+    ['NULL', 'Four locks. Come and break them.', 'angry'],
   ];
 
   // The four rounds shown on the mission map (stage 3).
   const ROUNDS = [
-    { name: 'QR Maze',            time: '15 min', text: 'Hunt for QR codes around the venue. A riddle points to the real one. The others are traps.' },
+    { name: 'QR Maze', time: '15 min', text: 'Scan the QR codes on your screen with your phone. Solve the riddle to find the real one. The others are traps.' },
     { name: 'AI Phishing Emails', time: '20 min', text: 'Read a pile of emails. Only one was written by a human. Find it, and what it gives away.' },
     { name: 'Password Cracking',  time: '20 min', text: "Study a made-up profile, make smart guesses and open NULL's admin account." },
     { name: 'AI Guard',           time: '25 min', text: "Talk NULL's last firewall into handing over the final flag. Someone on the inside helped it. Who?" },
@@ -164,42 +170,88 @@
   }
 
   /* ============================================================
-     Stage 2: transmission (typed story)
+     Stage 2: transmission (typed story, the team picks replies)
      ============================================================ */
-  const lines = STORY.map(([who, text]) => {
+  const MAX_LINES = 4;                       // older lines scroll away
+  function makeLine(who) {
     const p = document.createElement('p'); p.className = 'line ' + (who === 'NULL' ? 'null' : 'you');
     const w = document.createElement('span'); w.className = 'who'; w.textContent = who;
     const t = document.createElement('span'); t.className = 'txt';
-    p.append(w, t); chat.append(p);
-    return { el: p, txt: t, text };
-  });
-  let storyRun = 0, storyDone = false;
+    p.append(w, t);
+    return { el: p, txt: t };
+  }
+  let storyRun = 0, storyDone = false, choosing = false;
+  let shown = [];
+
+  function addLine(who) {
+    const l = makeLine(who);
+    chat.append(l.el); l.el.classList.add('show'); shown.push(l);
+    while (shown.length > MAX_LINES) shown.shift().el.remove();
+    return l;
+  }
+  function clearChat() { chat.textContent = ''; shown = []; choosing = false; }
+
+  async function speak(who, text, mood, run) {
+    if (who === 'NULL') {                    // NULL thinks before it speaks
+      nf('nf2', 'typing');
+      await wait(reduce ? 0 : 600);
+      if (run !== storyRun) return false;
+    }
+    nf('nf2', mood);
+    const l = addLine(who);
+    l.el.classList.add('typing');
+    chat.classList.remove('glitching', 'raging'); void chat.offsetWidth;
+    if (mood === 'glitch') chat.classList.add('glitching');
+    if (mood === 'angry') chat.classList.add('raging');
+    for (let c = 1; c <= text.length; c++) {
+      if (run !== storyRun) return false;
+      l.txt.textContent = text.slice(0, c);
+      const ch = text[c - 1];                // uneven speed, longer pause after a sentence
+      await wait(reduce ? 0 : '.?!'.includes(ch) ? 320 : 18 + Math.random() * 40);
+    }
+    l.el.classList.remove('typing');
+    await wait(reduce ? 0 : 450);
+    return run === storyRun;
+  }
+
+  function askPlayer(options) {
+    return new Promise((resolve) => {
+      choosing = true;
+      const box = document.createElement('div'); box.className = 'choices';
+      options.forEach((o) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'choice'; b.textContent = o[0];
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          choosing = false; box.remove(); resolve(o);
+        });
+        box.append(b);
+      });
+      chat.append(box);
+    });
+  }
 
   async function playStory() {
     const run = ++storyRun; busy = true;
-    lines.forEach((l) => { l.txt.textContent = ''; l.el.classList.remove('show', 'typing'); });
-    for (const l of lines) {
+    clearChat();
+    for (const step of STORY) {
       if (run !== storyRun) return;
-      l.el.classList.add('show', 'typing');
-      for (let c = 1; c <= l.text.length; c++) {
+      if (step.ask) {
+        const [label, reply, mood] = await askPlayer(step.ask);
         if (run !== storyRun) return;
-        l.txt.textContent = l.text.slice(0, c);
-        await wait(reduce ? 0 : 26);
-      }
-      l.el.classList.remove('typing');
-      await wait(reduce ? 0 : 420);
+        if (!(await speak('YOU', label, 'shocked', run))) return;
+        if (!(await speak('NULL', reply, mood, run))) return;
+      } else if (!(await speak(step[0], step[1], step[2], run))) return;
     }
-    if (run === storyRun) { busy = false; storyDone = true; updateCont(); }
-  }
-  function finishStory() {
-    storyRun++;
-    lines.forEach((l) => { l.txt.textContent = l.text; l.el.classList.add('show'); l.el.classList.remove('typing'); });
     busy = false; storyDone = true; updateCont();
   }
-  function resetStory() {
-    storyRun++; storyDone = false;
-    lines.forEach((l) => { l.txt.textContent = ''; l.el.classList.remove('show', 'typing'); });
+  function finishStory() {                   // skipped or revisited: show the ending
+    storyRun++; clearChat();
+    STORY.filter((step) => !step.ask).slice(-MAX_LINES).forEach(([who, text]) => { addLine(who).txt.textContent = text; });
+    nf('nf2', 'smug');
+    busy = false; storyDone = true; updateCont();
   }
+  function resetStory() { storyRun++; storyDone = false; clearChat(); }
 
   /* ============================================================
      Stage 3: mission map
@@ -331,7 +383,7 @@
     updateCont();
   }
 
-  function advance() { if (busy) { finishCurrent(); return; } if (cur < 4) go(cur + 1); }
+  function advance() { if (cur === 2 && choosing) return; if (busy) { finishCurrent(); return; } if (cur < 4) go(cur + 1); }
   function back() { if (cur > 0) go(cur - 1); }
   function skipToLogin() {
     finishTake(); finishStory(); finishMap(); go(4);
