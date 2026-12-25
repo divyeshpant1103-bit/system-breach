@@ -103,13 +103,17 @@
   <main>
     <ul id="rounds"></ul>
     <p id="status"></p>
+    <section id="intro" hidden></section>
     <section id="maze" hidden></section>
     <section id="guard" hidden></section>
+    <section id="finish" hidden></section>
   </main>
 
   <script src="null/null.js"></script>
+  <script src="round-intro.js"></script>
   <script src="maze-round.js"></script>
   <script src="guard-round.js"></script>
+  <script src="finish.js"></script>
   <script>
     // Everything is written with textContent, never innerHTML, so team names can't inject HTML.
     let state = null, offset = 0;
@@ -118,8 +122,10 @@
       const res = await fetch('/api/me');
       if (res.status === 401) { location.href = '/'; return; }
       state = await res.json();
+      RoundIntro.update(state);
       MazeRound.update(state, load);
       GuardRound.update(state, load);
+      FinishScreen.update(state);
       offset = state.now - Math.floor(Date.now() / 1000); // server clock minus this device's clock
       document.getElementById('team').textContent = state.team.name;
       document.getElementById('score').textContent = state.score;
