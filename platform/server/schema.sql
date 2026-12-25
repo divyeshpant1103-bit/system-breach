@@ -100,6 +100,14 @@ CREATE TABLE IF NOT EXISTS chat_log (
 );
 CREATE INDEX IF NOT EXISTS idx_chat_team ON chat_log(team_id, id);
 
+-- Round 4 locks a team has opened.
+CREATE TABLE IF NOT EXISTS lock_opens (
+  team_id   INTEGER NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
+  lock_id   TEXT NOT NULL,
+  opened_at INTEGER NOT NULL,
+  PRIMARY KEY (team_id, lock_id)
+);
+
 -- Simple key/value switches the admin page edits.
 CREATE TABLE IF NOT EXISTS settings (
   key   TEXT PRIMARY KEY,

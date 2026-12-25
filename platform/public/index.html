@@ -61,6 +61,24 @@
       #rounds li { font-size: .7rem; }
     }
     /* NULL's movements */
+    #guardNull { width: 110px; margin: 0 auto 10px; }
+    .log { height: 40vh; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+    .msg { max-width: 80%; width: fit-content; margin-bottom: 8px; padding: 8px 12px; border-radius: 12px; overflow-wrap: anywhere; }
+    .msg.bot { border: 1px solid var(--accent); }
+    .msg.user { margin-left: auto; background: var(--line); }
+    #guard .flag { margin-top: 10px; }
+    #guard .flag button { padding: 12px 22px; }
+    #guard p.good { color: var(--good); }
+    #guard p.bad { color: var(--bad); }
+    #guard progress { width: 100%; height: 14px; accent-color: var(--bad); margin-bottom: 14px; }
+    .locks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .lock { display: grid; gap: 8px; align-content: start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+    .lock.open { border-color: var(--good); }
+    .code { font-family: var(--mono); white-space: pre-line; overflow-wrap: anywhere; }
+    .puzzle { font-size: 1.2rem; color: #ffb02e; }
+    .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+    .choices button { background: none; border: 1px solid var(--accent); border-radius: 10px; padding: 8px 14px; }
+    .lock .flag input { background: var(--bg); }
     #mazeNull.move-idle { animation: look 5s ease-in-out infinite; }
     #mazeNull.move-smug { animation: taunt .5s ease-in-out 3; }
     #mazeNull.move-impressed { animation: jump .6s ease-out 3; }
@@ -70,6 +88,7 @@
     body:has(#clock.low) #mazeNull svg { animation: panic .15s linear infinite; }
     @keyframes panic { 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+    .lock .skip { background: none; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
   </style>
 </head>
 <body>
@@ -85,10 +104,12 @@
     <ul id="rounds"></ul>
     <p id="status"></p>
     <section id="maze" hidden></section>
+    <section id="guard" hidden></section>
   </main>
 
   <script src="null/null.js"></script>
   <script src="maze-round.js"></script>
+  <script src="guard-round.js"></script>
   <script>
     // Everything is written with textContent, never innerHTML, so team names can't inject HTML.
     let state = null, offset = 0;
@@ -98,6 +119,7 @@
       if (res.status === 401) { location.href = '/'; return; }
       state = await res.json();
       MazeRound.update(state, load);
+      GuardRound.update(state, load);
       offset = state.now - Math.floor(Date.now() / 1000); // server clock minus this device's clock
       document.getElementById('team').textContent = state.team.name;
       document.getElementById('score').textContent = state.score;
