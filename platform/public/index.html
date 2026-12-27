@@ -96,7 +96,6 @@
     <div><p class="label">Team</p><h1 id="team">Loading…</h1></div>
     <div id="clock" role="timer"></div>
     <div class="right">
-      <div><p class="label">Score</p><p id="score">0</p></div>
       <button id="logout">Log out</button>
     </div>
   </header>
@@ -105,6 +104,7 @@
     <p id="status"></p>
     <section id="intro" hidden></section>
     <section id="maze" hidden></section>
+    <section id="inbox" hidden></section>
     <section id="guard" hidden></section>
     <section id="finish" hidden></section>
   </main>
@@ -112,6 +112,7 @@
   <script src="null/null.js"></script>
   <script src="round-intro.js"></script>
   <script src="maze-round.js"></script>
+  <script src="inbox-round.js"></script>
   <script src="guard-round.js"></script>
   <script src="finish.js"></script>
   <script>
@@ -124,11 +125,11 @@
       state = await res.json();
       RoundIntro.update(state);
       MazeRound.update(state, load);
+      InboxRound.update(state, load);
       GuardRound.update(state, load);
       FinishScreen.update(state);
       offset = state.now - Math.floor(Date.now() / 1000); // server clock minus this device's clock
       document.getElementById('team').textContent = state.team.name;
-      document.getElementById('score').textContent = state.score;
       document.getElementById('status').textContent =
         state.status === 'waiting' ? 'Waiting for the organisers to start the event…'
         : state.status === 'finished' ? 'All rounds finished.'

@@ -3,7 +3,7 @@
 const express = require('express');
 const { getTeamState, clearRound } = require('../lib/timer');
 const { checkFlag } = require('../lib/flags');
-const { teamScore } = require('../lib/scoring');
+const { buildInbox } = require('../lib/inbox');
 
 const COOLDOWN_SEC = 2;            // minimum gap between a team's wrong answers
 const MAX_WRONG_PER_CHALLENGE = 100; // hard stop against bulk guessing
@@ -34,8 +34,7 @@ function gameRoutes(db, { now, flagSecret, requireTeam }) {
     const t = now();
     const team = req.team;
     const state = getTeamState(db, team, t);
-    const score = teamScore(db, team.id);
-    if (state.current_round == null) return res.json({ status: state.status, round: null, challenges: [], score });
+    if (state.current_round == null) return res.json({ status: state.status, round: null, challenges: [] });
 
     const rows = db.prepare(
       `SELECT c.id, c.slug, c.title, c.points, c.free_attempts, c.penalty, s.wrong, s.solved_at
@@ -52,20 +51,16 @@ function gameRoutes(db, { now, flagSecret, requireTeam }) {
       status: state.status,
       round: state.current_round,
       remaining_sec: state.remaining_sec,
-      score,
       challenges: rows.map(c => ({
         slug: c.slug,
         title: c.title,
-        points: c.points,
         solved: c.solved_at != null,
         wrong_attempts: c.wrong,
         free_attempts_left: Math.max(0, c.free_attempts - c.wrong),
-        penalty_per_wrong: c.penalty,
         hints: hintsFor.all(team.id, c.id).map(h => ({
           level: h.level,
-          cost: h.cost,
           bought: !!h.bought,
-          ...(h.bought ? { text: h.text } : {}),
+          ...(h.bought ? { text: c.slug === 'r2-phishing' ? buildInbox(flagSecret, team.seed).hint(h.level) : h.text } : {}),
         })),
       })),
     });
@@ -103,7 +98,10 @@ function gameRoutes(db, { now, flagSecret, requireTeam }) {
           return { status: 429, body: { error: 'Slow down', code: 'cooldown', retry_after: retry }, retry };
         }
 
-        const ok = checkFlag(ch, team, answer, flagSecret);
+        // Round 2 answers are a mail number.
+        const inbox = ch.slug === 'r2-phishing' ? buildInbox(flagSecret, team.seed) : null;
+
+        const ok = inbox ? answer === String(inbox.human.id) : checkFlag(ch, team, answer, flagSecret);
         insertSub.run(team.id, ch.id, t, answer, ok ? 1 : 0);
 
         if (!ok) {
@@ -114,8 +112,7 @@ function gameRoutes(db, { now, flagSecret, requireTeam }) {
               correct: false,
               wrong_attempts: wrong,
               free_attempts_left: Math.max(0, ch.free_attempts - wrong),
-              penalty: wrong > ch.free_attempts ? ch.penalty : 0,
-              score: teamScore(db, team.id),
+              costs_marks: wrong > ch.free_attempts,
             },
           };
         }
@@ -125,7 +122,7 @@ function gameRoutes(db, { now, flagSecret, requireTeam }) {
         if (unsolvedInRound.get(ch.round_no, team.id).n === 0) roundCleared = clearRound(db, team, ch.round_no, t);
         return {
           status: 200,
-          body: { correct: true, points: ch.points, round_cleared: roundCleared, score: teamScore(db, team.id) },
+          body: { correct: true, round_cleared: roundCleared },
         };
       })();
 
@@ -157,9 +154,11 @@ function gameRoutes(db, { now, flagSecret, requireTeam }) {
     const hint = db.prepare('SELECT * FROM hints WHERE challenge_id = ? AND level = ?').get(ch.id, level);
     if (!hint) return res.status(404).json({ error: 'No such hint' });
 
+    const textOf = () => (ch.slug === 'r2-phishing' ? buildInbox(flagSecret, team.seed).hint(level) : hint.text);
+
     const result = db.transaction(() => {
       const owned = db.prepare('SELECT 1 FROM hint_uses WHERE team_id = ? AND hint_id = ?').get(team.id, hint.id);
-      if (owned) return { status: 200, body: { text: hint.text, charged: 0, score: teamScore(db, team.id) } };
+      if (owned) return { status: 200, body: { text: textOf() } };
 
       const boughtCount = db.prepare(
         'SELECT COUNT(*) AS n FROM hint_uses u JOIN hints h ON h.id = u.hint_id WHERE u.team_id = ? AND h.challenge_id = ?'
@@ -168,7 +167,7 @@ function gameRoutes(db, { now, flagSecret, requireTeam }) {
         return { status: 400, body: { error: 'Buy hints in order', next_level: boughtCount + 1 } };
 
       db.prepare('INSERT INTO hint_uses (team_id, hint_id, used_at) VALUES (?, ?, ?)').run(team.id, hint.id, t);
-      return { status: 200, body: { text: hint.text, charged: hint.cost, score: teamScore(db, team.id) } };
+      return { status: 200, body: { text: textOf() } };
     })();
     res.status(result.status).json(result.body);
   });

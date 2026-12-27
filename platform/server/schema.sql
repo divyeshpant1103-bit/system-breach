@@ -154,11 +154,12 @@ FROM teams t CROSS JOIN challenges c;
 
 -- Net points per (team, challenge).
 -- Admin force-clears move a team on but earn 0 points.
-CREATE VIEW IF NOT EXISTS v_challenge_score AS
+DROP VIEW IF EXISTS v_challenge_score;
+CREATE VIEW v_challenge_score AS
 SELECT
   team_id, challenge_id, round_no, solved_at, wrong, hint_cost,
   MAX(0, wrong - free_attempts) * penalty                        AS penalty_points,
-  (CASE WHEN solved_by_player THEN points ELSE 0 END)
+  MAX(0, (CASE WHEN solved_by_player THEN points ELSE 0 END)
     - MAX(0, wrong - free_attempts) * penalty
-    - hint_cost                                                  AS net_points
+    - hint_cost)                                                 AS net_points
 FROM v_challenge_state;

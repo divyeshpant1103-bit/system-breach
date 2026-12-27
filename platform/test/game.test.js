@@ -1,3 +1,4 @@
+const { teamScore } = require('../server/lib/scoring');
 const test = require('node:test');
 const assert = require('node:assert');
 const bcrypt = require('bcryptjs');
@@ -27,19 +28,19 @@ test('wrong answers: 3 free, then -5 each; correct answer scores and clears the 
   let r;
   for (let i = 1; i <= 3; i++) {
     r = await s.wrong('r1');
-    assert.deepStrictEqual([r.correct, r.wrong_attempts, r.penalty, r.score], [false, i, 0, 0]);
+    assert.deepStrictEqual([r.correct, r.wrong_attempts, r.costs_marks, teamScore(s.db, s.team.id)], [false, i, false, 0]);
   }
   assert.strictEqual(r.free_attempts_left, 0);
-  r = await s.wrong('r1'); assert.deepStrictEqual([r.penalty, r.score], [5, -5]);
-  r = await s.wrong('r1'); assert.deepStrictEqual([r.penalty, r.score], [5, -10]);
+  r = await s.wrong('r1'); assert.deepStrictEqual([r.costs_marks, teamScore(s.db, s.team.id)], [true, 0]);
+  r = await s.wrong('r1'); assert.deepStrictEqual([r.costs_marks, teamScore(s.db, s.team.id)], [true, 0]);
 
   s.clock.t += 3;
   const ok = await (await s.submit('r1', s.flagOf('r1'))).json();
-  assert.deepStrictEqual([ok.correct, ok.points, ok.round_cleared, ok.score], [true, 100, true, 90]);
+  assert.deepStrictEqual([ok.correct, ok.round_cleared, teamScore(s.db, s.team.id)], [true, true, 90]);
 
   const me = await s.me(s.cookie);
   assert.strictEqual(me.current_round, 2);
-  assert.strictEqual(me.score, 90);
+  assert.strictEqual(teamScore(s.db, s.team.id), 90);
   s.close();
 });
 
@@ -96,7 +97,7 @@ test('after the deadline the round is closed and submissions are refused', async
   const me = await s.me(s.cookie);
   assert.strictEqual(me.rounds[0].state, 'timed_out');
   assert.strictEqual(me.current_round, 2);
-  assert.strictEqual(me.score, 0);
+  assert.strictEqual(teamScore(s.db, me.team.id), 0);
   s.close();
 });
 
@@ -104,14 +105,14 @@ test('hints: in order, cost points, text hidden until bought, buying twice is fr
   const s = await setup();
   let list = await s.get('/api/challenges', s.cookie);
   const h = list.challenges[0].hints;
-  assert.deepStrictEqual(h.map(x => [x.level, x.cost, x.bought, x.text]), [[1, 10, false, undefined], [2, 20, false, undefined]]);
+  assert.deepStrictEqual(h.map(x => [x.level, x.cost, x.bought, x.text]), [[1, undefined, false, undefined], [2, undefined, false, undefined]]);
 
   const hint = lvl => s.post('/api/hint', { challenge: 'r1', level: lvl }, { cookie: s.cookie });
   assert.strictEqual((await hint(2)).status, 400); // must buy level 1 first
   let r = await (await hint(1)).json();
-  assert.deepStrictEqual([r.text, r.charged, r.score], ['First hint', 10, -10]);
+  assert.deepStrictEqual([r.text, teamScore(s.db, s.team.id)], ['First hint', 0]);
   r = await (await hint(1)).json();
-  assert.deepStrictEqual([r.charged, r.score], [0, -10]);
+  assert.deepStrictEqual([r.text, teamScore(s.db, s.team.id)], ['First hint', 0]);
 
   list = await s.get('/api/challenges', s.cookie);
   assert.strictEqual(list.challenges[0].hints[0].text, 'First hint');
@@ -119,7 +120,7 @@ test('hints: in order, cost points, text hidden until bought, buying twice is fr
 
   s.clock.t += 3;
   const ok = await (await s.submit('r1', s.flagOf('r1'))).json();
-  assert.strictEqual(ok.score, 90); // 100 - 10 hint
+  assert.strictEqual(teamScore(s.db, s.team.id), 90); // 100 - 10 hint
   s.close();
 });
 

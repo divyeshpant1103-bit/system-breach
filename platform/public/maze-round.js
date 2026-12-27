@@ -70,7 +70,7 @@
           face('smug');
           say('Wrong flag. ' + (data.free_attempts_left > 0
             ? data.free_attempts_left + ' free tries left.'
-            : data.penalty ? 'You lost ' + data.penalty + ' points.' : 'The next wrong one costs points.'), 'bad');
+            : data.costs_marks ? 'That one cost marks.' : 'The next wrong one costs marks.'), 'bad');
         onSolved();
         } else say(data.error || 'Could not submit.', 'bad');
       } catch (err) {

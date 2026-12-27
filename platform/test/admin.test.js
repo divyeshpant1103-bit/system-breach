@@ -1,3 +1,4 @@
+const { teamScore } = require('../server/lib/scoring');
 const test = require('node:test');
 const assert = require('node:assert');
 const { createTeam } = require('../server/lib/teams');
@@ -144,7 +145,7 @@ test('force-clear: moves the team on with 0 points, only for its current round',
   const me = await s.me(cookie);
   assert.strictEqual(me.current_round, 2);
   assert.strictEqual(me.rounds[0].state, 'cleared');
-  assert.strictEqual(me.score, 0);
+  assert.strictEqual(teamScore(s.db, me.team.id), 0);
   assert.strictEqual(s.db.prepare("SELECT COUNT(*) AS n FROM submissions WHERE source = 'admin'").get().n, 1);
 
   // The admin team list shows where everyone is.
@@ -178,9 +179,9 @@ test('settings: login can be closed, numbers are validated, points re-score imme
   const team = s.db.prepare("SELECT * FROM teams WHERE name = 'Alpha'").get();
   s.clock.t += 3;
   await s.post('/api/submit', { challenge: 'r1', flag: expectedFlag(SECRET, team.seed, 'r1') }, { cookie });
-  assert.strictEqual((await s.me(cookie)).score, 100);
+  assert.strictEqual(teamScore(s.db, (await s.me(cookie)).team.id), 100);
   assert.strictEqual((await s.adm('POST', '/challenges/r1', { points: 250, free_attempts: 3, penalty: 5 })).status, 200);
-  assert.strictEqual((await s.me(cookie)).score, 250);
+  assert.strictEqual(teamScore(s.db, (await s.me(cookie)).team.id), 250);
   assert.strictEqual((await s.adm('POST', '/challenges/r1', { points: -5, free_attempts: 3, penalty: 5 })).status, 400);
   assert.strictEqual((await s.adm('POST', '/challenges/nope', { points: 1, free_attempts: 1, penalty: 1 })).status, 404);
   cfg = await (await s.adm('GET', '/settings')).json();

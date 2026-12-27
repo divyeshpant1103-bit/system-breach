@@ -30,3 +30,11 @@ for (const c of CHALLENGES) {
   else if (update) { upd.run(c); console.log('updated', c.slug); }
   else console.log('exists ', c.slug);
 }
+
+// Round 2 hints: 10 then 15 marks. Their text is built per team in server/lib/inbox.js.
+const addHint = db.prepare(
+  `INSERT INTO hints (challenge_id, level, text, cost) SELECT id, ?, 'per team', ? FROM challenges WHERE slug = 'r2-phishing'
+   ON CONFLICT (challenge_id, level) DO UPDATE SET cost = excluded.cost`
+);
+addHint.run(1, 10);
+addHint.run(2, 15);

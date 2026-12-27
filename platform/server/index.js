@@ -11,7 +11,7 @@ const { startBackups } = require('./lib/backup');
 const { createLimiter } = require('./lib/limiter');
 const { createSession, getSessionTeam, deleteSession, cookieHeader, clearCookieHeader } = require('./lib/sessions');
 const { getTeamState, getSetting, setSetting } = require('./lib/timer');
-const { teamScore } = require('./lib/scoring');
+const { inboxRoutes } = require('./routes/inbox');
 const { gameRoutes } = require('./routes/game');
 const { mazeRoutes } = require('./routes/maze');
 const { chatRoutes } = require('./routes/chat');
@@ -133,7 +133,6 @@ function createApp(db, opts = {}) {
     res.json({
       team: { id: req.team.id, name: req.team.name },
       now: t,
-      score: teamScore(db, req.team.id),
       ...getTeamState(db, req.team, t),
     });
   });
@@ -141,6 +140,7 @@ function createApp(db, opts = {}) {
   // Challenges, flag submission, hints (see routes/game.js)
   app.use('/api', gameRoutes(db, { now, flagSecret, requireTeam }));
   app.use('/api', mazeRoutes(db, { now, flagSecret, requireTeam }));
+  app.use('/api', inboxRoutes(db, { now, flagSecret, requireTeam }));
   const askModel = opts.askModel || createModel({ model: opts.guardModel, max: opts.guardMax });
   app.use('/api', chatRoutes(db, { now, requireTeam, askModel }));
   app.use('/api', defuseRoutes(db, { now, flagSecret, requireTeam, askModel }));
