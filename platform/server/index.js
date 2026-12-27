@@ -6,13 +6,17 @@ const crypto = require('crypto');
 const express = require('express');
 const bcrypt = require('bcryptjs');
 
-const { openDb } = require('./db');
+const { openDb, DB_PATH } = require('./db');
+const { startBackups } = require('./lib/backup');
 const { createLimiter } = require('./lib/limiter');
 const { createSession, getSessionTeam, deleteSession, cookieHeader, clearCookieHeader } = require('./lib/sessions');
 const { getTeamState, getSetting, setSetting } = require('./lib/timer');
 const { teamScore } = require('./lib/scoring');
 const { gameRoutes } = require('./routes/game');
 const { mazeRoutes } = require('./routes/maze');
+const { chatRoutes } = require('./routes/chat');
+const { defuseRoutes } = require('./routes/defuse');
+const { createModel } = require('./lib/guard');
 const { adminRoutes } = require('./routes/admin');
 const { leaderboardRoutes } = require('./routes/leaderboard');
 
@@ -137,6 +141,9 @@ function createApp(db, opts = {}) {
   // Challenges, flag submission, hints (see routes/game.js)
   app.use('/api', gameRoutes(db, { now, flagSecret, requireTeam }));
   app.use('/api', mazeRoutes(db, { now, flagSecret, requireTeam }));
+  const askModel = opts.askModel || createModel({ model: opts.guardModel, max: opts.guardMax });
+  app.use('/api', chatRoutes(db, { now, requireTeam, askModel }));
+  app.use('/api', defuseRoutes(db, { now, flagSecret, requireTeam, askModel }));
 
   // ---------- public leaderboard ----------
   app.use('/api', leaderboardRoutes(db, { now }));
@@ -188,7 +195,9 @@ if (require.main === module) {
   }
   const port = Number(process.env.PORT) || 3000;
   const db = openDb();
-  createApp(db, { adminPassword, flagSecret }).listen(port, '0.0.0.0', () => {
+  const backupDir = path.join(path.dirname(process.env.DB_PATH || DB_PATH), 'backups');
+  startBackups(db, { dir: backupDir, everyMin: Number(process.env.BACKUP_MINUTES) || 3 });
+  createApp(db, { adminPassword, flagSecret, guardModel: process.env.GUARD_MODEL, guardMax: Number(process.env.GUARD_MAX) || 3 }).listen(port, '0.0.0.0', () => {
     console.log(`Hack & Seek server running. Teams open one of:`);
     for (const list of Object.values(os.networkInterfaces()))
       for (const i of list || []) if (i.family === 'IPv4' && !i.internal) console.log(`  http://${i.address}:${port}/`);

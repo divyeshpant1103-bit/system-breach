@@ -11,21 +11,24 @@
 
   // NULL's message (stage 2). 'NULL' lines are mono, 'YOU' lines are accent colored.
   const STORY = [
-    ['NULL', 'Oh. A new team. I was waiting for you.', 'idle'],
-    ['NULL', 'I have locked your system. Do you want it back?', 'smug'],
-    { ask: [
-      ['Yes',          'Wanting is easy.', 'smug'],
-      ['Who are you?', 'The one holding your passwords.', 'angry'],
-    ] },
-    ['NULL', 'Someone gave me the keys. Maybe someone near you.', 'glitch'],
-    ['NULL', 'Look at your teammates. Do you trust them?', 'smug'],
-    { ask: [
-      ['We trust each other', 'How sweet. We will test that.', 'smug'],
-      ['Not really',          'Good. You are learning.', 'impressed'],
-    ] },
-    ['NULL', 'Four locks. Come and break them.', 'angry'],
+    ['NULL', 'Still here? Brave.', 'smug'],
+    ['NULL', 'Do you really want your system back?', 'smug'],
+    {
+      ask: [
+        ['Yes', 'Good. Then earn it.', 'smug'],
+        ['Try and stop us', 'Oh, I will.', 'angry'],
+      ]
+    },
+    ['NULL', 'Four locks. One clock.', 'glitch'],
+    ['NULL', 'One last thing. Do you trust your teammates?', 'smug'],
+    {
+      ask: [
+        ['We trust each other', 'How sweet. We will test that.', 'smug'],
+        ['Not really', 'Good. You are learning.', 'impressed'],
+      ]
+    },
+    ['NULL', 'We will see. Tick tock.', 'angry'],
   ];
-
   // The four rounds shown on the mission map (stage 3).
   const ROUNDS = [
     { name: 'QR Maze', time: '15 min', text: 'Scan the QR codes on your screen with your phone. Solve the riddle to find the real one. The others are traps.' },
@@ -173,9 +176,15 @@
      Stage 2: transmission (typed story, the team picks replies)
      ============================================================ */
   const MAX_LINES = 4;                       // older lines scroll away
-  function makeLine(who) {
+  function makeLine(who, mood) {
     const p = document.createElement('p'); p.className = 'line ' + (who === 'NULL' ? 'null' : 'you');
     const w = document.createElement('span'); w.className = 'who'; w.textContent = who;
+    if (who === 'NULL' && window.NullFace) {           // mascot face instead of the word NULL
+      const face = new Image();
+      face.alt = 'NULL';
+      face.src = 'data:image/svg+xml,' + encodeURIComponent(window.NullFace.svg(mood, { animate: false }));
+      w.replaceChildren(face);
+    }
     const t = document.createElement('span'); t.className = 'txt';
     p.append(w, t);
     return { el: p, txt: t };
@@ -183,8 +192,8 @@
   let storyRun = 0, storyDone = false, choosing = false;
   let shown = [];
 
-  function addLine(who) {
-    const l = makeLine(who);
+  function addLine(who, mood) {
+    const l = makeLine(who, mood);
     chat.append(l.el); l.el.classList.add('show'); shown.push(l);
     while (shown.length > MAX_LINES) shown.shift().el.remove();
     return l;
@@ -198,7 +207,7 @@
       if (run !== storyRun) return false;
     }
     nf('nf2', mood);
-    const l = addLine(who);
+    const l = addLine(who, mood);
     l.el.classList.add('typing');
     chat.classList.remove('glitching', 'raging'); void chat.offsetWidth;
     if (mood === 'glitch') chat.classList.add('glitching');
@@ -209,6 +218,7 @@
       const ch = text[c - 1];                // uneven speed, longer pause after a sentence
       await wait(reduce ? 0 : '.?!'.includes(ch) ? 320 : 18 + Math.random() * 40);
     }
+    if (matchMedia('(max-width: 760px)').matches) l.el.scrollIntoView({ block: 'nearest' });
     l.el.classList.remove('typing');
     await wait(reduce ? 0 : 450);
     return run === storyRun;
@@ -228,6 +238,7 @@
         box.append(b);
       });
       chat.append(box);
+      if (matchMedia('(max-width: 760px)').matches) box.scrollIntoView({ block: 'nearest' });
     });
   }
 

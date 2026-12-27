@@ -282,3 +282,29 @@ body.st-4 .blob-wrap { left: 50%; width: min(70vw, 90vh); opacity: .16; }
   75% { transform: translateX(6px); text-shadow: -3px 0 #ff4dd8; }
 }
 @keyframes raging { 33% { transform: translateX(-9px); } 66% { transform: translateX(9px); } }
+
+/* ===== phone fixes ===== */
+@media (max-width: 760px) {
+  .stage { overflow-y: auto; padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .cont { background: var(--bg); z-index: 20; }
+  .integrity, .nf-take { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  .s4 { align-content: safe center; }
+  .s2, .s3 { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); padding-bottom: 8px; }
+  .s3 { align-content: safe center; }
+  .s2 { place-items: start center; }
+  .s2 .nf-story { width: 64px; margin-bottom: 6px; }
+  .s2 .chat { gap: 8px; }
+}
+
+/* mascot face beside each NULL chat line */
+.line { align-items: start; }
+.who img { width: 48px; height: 48px; }
+@media (max-width: 760px) {
+  .line.null { grid-template-columns: 40px 1fr; gap: 8px; }
+  .who img { width: 40px; height: 40px; }
+}
+.nf-story { display: none; }            /* the face now sits beside each line */
+@media (min-width: 761px) and (max-height: 820px) {
+  .s2 .chat { gap: 10px; }
+  .s2 .line .txt { font-size: 22px; }
+}
