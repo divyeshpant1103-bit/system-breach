@@ -105,6 +105,7 @@
     <section id="intro" hidden></section>
     <section id="maze" hidden></section>
     <section id="inbox" hidden></section>
+    <section id="phone" hidden></section>
     <section id="guard" hidden></section>
     <section id="finish" hidden></section>
   </main>
@@ -113,6 +114,7 @@
   <script src="round-intro.js"></script>
   <script src="maze-round.js"></script>
   <script src="inbox-round.js"></script>
+  <script src="phone-round.js"></script>
   <script src="guard-round.js"></script>
   <script src="finish.js"></script>
   <script>
@@ -126,6 +128,7 @@
       RoundIntro.update(state);
       MazeRound.update(state, load);
       InboxRound.update(state, load);
+      PhoneRound.update(state, load);
       GuardRound.update(state, load);
       FinishScreen.update(state);
       offset = state.now - Math.floor(Date.now() / 1000); // server clock minus this device's clock

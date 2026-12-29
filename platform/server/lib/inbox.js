@@ -62,14 +62,20 @@ const HINTS = {
   2: ['Some people remember being in places they could not have been, on days they never name.', 'Turn every "last week" and "yesterday" into a real date before you trust it.', 'Some senders met people, used machines or opened doors that were out of reach.'],
 };
 
-function buildInbox(secret, seed) {
+// Rooms that read differently backwards: 36 of them.
+const ADMIN_ROOMS = Array.from({ length: 40 }, (_, i) => 101 + i).filter(r => String(r) !== [...String(r)].reverse().join(''));
+
+function buildInbox(secret, seed, teamId = 1) {
   const rnd = random(secret, seed);
   const [T, S, ...rest] = shuffle(PEOPLE, rnd);
   const ctx = { T, S, lab: LABS[rnd(LABS.length)] };
   const froms = shuffle(rest, rnd).slice(0, 15);
   const pets = shuffle(PETS, rnd);
-  const rooms = shuffle(Array.from({ length: 40 }, (_, i) => 101 + i), rnd);
+  // The human's room depends on the team id, so the first 36 teams never share one.
+  const adminRoom = shuffle(ADMIN_ROOMS, random(secret, 'rooms'))[(teamId - 1) % ADMIN_ROOMS.length];
+  const rooms = shuffle(Array.from({ length: 40 }, (_, i) => 101 + i), rnd).filter(r => r !== adminRoom);
   const humanTopic = rnd(TOPICS.length);
+  rooms.splice(humanTopic, 0, adminRoom);
   const mails = shuffle(TOPICS.map(([subject, clean, slip], i) => ({
     human: i === humanTopic,
     subject,
@@ -94,4 +100,4 @@ function buildInbox(secret, seed) {
   };
 }
 
-module.exports = { buildInbox };
+module.exports = { buildInbox, PETS, ADMIN_ROOMS };

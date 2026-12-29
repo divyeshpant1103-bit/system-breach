@@ -10,9 +10,9 @@
       'Find the one written by a human.',
       'Note what it gives away. You will need it.'] },
     3: { line: 'My admin account is locked. You will never guess the key.', steps: [
-      'Study the made-up profile.',
-      'Use its clues to guess the password.',
-      'Open the admin account and remember the secret word inside.'] },
+      'Explore the phone NULL forgot.',
+      'Work out the password pattern and break in.',
+      'Note the secret word you recover.'] },
     4: { line: 'Three locks stand between you and your system.', steps: [
       'Open all three locks, in any order.',
       'Two locks: trick NULL into saying the word. The chat box never opens a lock.',

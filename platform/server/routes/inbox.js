@@ -8,7 +8,7 @@ function inboxRoutes(db, { now, flagSecret, requireTeam }) {
   router.get('/inbox', requireTeam, (req, res) => {
     const round = getTeamState(db, req.team, now()).current_round;
     if (round !== 2 && round !== 3) return res.status(403).json({ error: 'The inbox is not open for your team' });
-    const inbox = buildInbox(flagSecret, req.team.seed);
+    const inbox = buildInbox(flagSecret, req.team.seed, req.team.id);
     const view = ({ id, subject, from, body }) => ({ id, subject, from, body }); // never send "human"
     res.setHeader('Cache-Control', 'no-store');
     res.json(round === 2

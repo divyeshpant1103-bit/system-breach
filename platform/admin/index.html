@@ -47,6 +47,7 @@
       <div><h1>Hack &amp; Seek admin</h1><div class="row" id="chips"></div></div>
       <div class="row">
         <button id="goBtn">Start event (Go)</button>
+        <button id="endBtn" class="danger">End event</button>
         <button id="freezeBtn" class="ghost">Freeze leaderboard</button>
         <a class="chip" href="/leaderboard/" target="_blank" rel="noopener">Open leaderboard</a>
         <button id="lockBtn" class="ghost">Lock</button>
@@ -149,6 +150,8 @@
         el('span', { class: 'chip ' + (st.frozen_at ? 'warn' : '') }, st.frozen_at ? 'Leaderboard FROZEN' : 'Leaderboard live'),
         el('span', { class: 'chip' }, st.teams + ' teams'));
       $('goBtn').disabled = !!st.event_started_at;
+      $('endBtn').disabled = !st.event_started_at || !!st.event_ended_at;
+      if (st.event_ended_at) chips.append(el('span', { class: 'chip warn' }, 'Event ended ' + new Date(st.event_ended_at * 1000).toLocaleTimeString()));
       $('freezeBtn').textContent = st.frozen_at ? 'Unfreeze leaderboard' : 'Freeze leaderboard';
 
       $('teamsEmpty').hidden = tm.teams.length > 0;
@@ -172,6 +175,11 @@
         if (!confirm('Make a new password for "' + t.name + '"? The old one stops working and they are logged out.')) return;
         act(async () => { const r = await api('/teams/' + t.id + '/reset-password', 'POST', {}); showCred(r.name, r.password); });
       } }, 'Reset password'));
+      actions.append(el('button', { class: 'danger', onclick: () => {
+        const typed = prompt('Delete "' + t.name + '" and all its progress? This cannot be undone.\nType the team name to confirm:');
+        if (typed === null) return;
+        act(async () => { await api('/teams/' + t.id, 'DELETE', { confirm: typed }); $('newCred').hidden = true; toast('Deleted ' + t.name); });
+      } }, 'Delete'));
       return el('tr', {},
         el('td', { class: 'num' }, t.rank), el('td', {}, el('b', {}, t.name), el('div', { class: 'small' }, t.members || '')),
         el('td', { class: 'num' }, t.score), el('td', { class: 'num' }, t.rounds_cleared + '/4'), el('td', {}, where(t)), actions);
@@ -204,6 +212,10 @@
     $('goBtn').onclick = () => {
       if (confirm('Start the event now? Every team\'s round 1 clock starts immediately. This can only be done once.'))
         act(() => api('/go', 'POST', {}), 'Event started');
+    };
+    $('endBtn').onclick = () => {
+      const typed = prompt('End the event for EVERY team? Open rounds close now and this cannot be undone.\nType END to confirm:');
+      if (typed !== null) act(() => api('/end', 'POST', { confirm: typed }), 'Event ended');
     };
     $('freezeBtn').onclick = () => act(() => api('/freeze', 'POST', { frozen: !(lastStatus && lastStatus.frozen_at) }),
       lastStatus && lastStatus.frozen_at ? 'Leaderboard live again' : 'Leaderboard frozen');

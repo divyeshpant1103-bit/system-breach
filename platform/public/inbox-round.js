@@ -89,7 +89,7 @@
 
   async function update(state, refresh) {
     const round = state.status === 'running' ? state.current_round : null;
-    const open = round === 2 || round === 3;
+    const open = round === 2; // round 3 uses NULL's phone
     box.hidden = !open;
     if (!open || shown === round || loading) return;
     loading = true;

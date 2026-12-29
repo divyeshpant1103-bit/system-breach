@@ -12,6 +12,7 @@ const { createLimiter } = require('./lib/limiter');
 const { createSession, getSessionTeam, deleteSession, cookieHeader, clearCookieHeader } = require('./lib/sessions');
 const { getTeamState, getSetting, setSetting } = require('./lib/timer');
 const { inboxRoutes } = require('./routes/inbox');
+const { phoneRoutes } = require('./routes/phone');
 const { gameRoutes } = require('./routes/game');
 const { mazeRoutes } = require('./routes/maze');
 const { chatRoutes } = require('./routes/chat');
@@ -139,6 +140,7 @@ function createApp(db, opts = {}) {
 
   // Challenges, flag submission, hints (see routes/game.js)
   app.use('/api', gameRoutes(db, { now, flagSecret, requireTeam }));
+  app.use('/api', phoneRoutes(db, { now, flagSecret, requireTeam }));
   app.use('/api', mazeRoutes(db, { now, flagSecret, requireTeam }));
   app.use('/api', inboxRoutes(db, { now, flagSecret, requireTeam }));
   const askModel = opts.askModel || createModel({ model: opts.guardModel, max: opts.guardMax });

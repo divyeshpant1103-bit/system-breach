@@ -38,3 +38,11 @@ const addHint = db.prepare(
 );
 addHint.run(1, 10);
 addHint.run(2, 15);
+
+// Round 3 hints. Their cost still counts in the score, but the screen never shows it.
+const r3Hint = db.prepare(
+  `INSERT INTO hints (challenge_id, level, text, cost) SELECT id, ?, ?, ? FROM challenges WHERE slug = 'r3-crack'
+   ON CONFLICT (challenge_id, level) DO UPDATE SET text = excluded.text, cost = excluded.cost`
+);
+r3Hint.run(1, 'Where did NULL live before, and where now? Which pet is really NULL\'s?', 10);
+r3Hint.run(2, 'Build the new password like the old one, then apply any change NULL mentions in the chats.', 15);

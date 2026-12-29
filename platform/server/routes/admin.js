@@ -16,6 +16,7 @@ function adminRoutes(db, { now, requireAdmin }) {
   router.get('/status', (req, res) => {
     res.json({
       event_started_at: Number(getSetting(db, 'event_started_at')) || null,
+      event_ended_at: Number(getSetting(db, 'event_ended_at')) || null,
       frozen_at: Number(getSetting(db, 'leaderboard_frozen_at')) || null,
       teams: db.prepare('SELECT COUNT(*) AS n FROM teams').get().n,
       now: now(),
@@ -29,6 +30,15 @@ function adminRoutes(db, { now, requireAdmin }) {
     const t = now();
     setSetting(db, 'event_started_at', t);
     res.json({ ok: true, event_started_at: t });
+  });
+
+  // "End event": closes every round for every team. One way only; scores stay as they are.
+  router.post('/end', (req, res) => {
+    if (!getSetting(db, 'event_started_at')) return res.status(409).json({ error: 'The event has not started' });
+    if (getSetting(db, 'event_ended_at')) return res.status(409).json({ error: 'Event already ended' });
+    if (req.body?.confirm !== 'END') return res.status(400).json({ error: 'Type END to end the event' });
+    setSetting(db, 'event_ended_at', now());
+    res.json({ ok: true });
   });
 
   // Freeze / unfreeze the public leaderboard. While frozen it shows the standings as of the freeze moment.
@@ -86,6 +96,16 @@ function adminRoutes(db, { now, requireAdmin }) {
     const team = getTeam.get(Number(req.params.id));
     if (!team) return res.status(404).json({ error: 'No such team' });
     res.json({ ok: true, name: team.name, password: resetPassword(db, team.id) });
+  });
+
+  // Delete a team for good. The database removes its sessions, progress, hints and chat with it.
+  // The body must repeat the team's name, so a wrong id cannot delete the wrong team.
+  router.delete('/teams/:id', (req, res) => {
+    const team = getTeam.get(Number(req.params.id));
+    if (!team) return res.status(404).json({ error: 'No such team' });
+    if (req.body?.confirm !== team.name) return res.status(400).json({ error: 'Type the team name exactly to delete it' });
+    db.prepare('DELETE FROM teams WHERE id = ?').run(team.id);
+    res.json({ ok: true, deleted: team.name });
   });
 
   // Force unlock: marks the team's CURRENT round as cleared so it moves on. Earns 0 points for that round.

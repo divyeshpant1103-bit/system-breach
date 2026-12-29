@@ -189,6 +189,47 @@ test('settings: login can be closed, numbers are validated, points re-score imme
   s.close();
 });
 
+test('delete team: needs the name, removes login, progress and leaderboard entry only', async () => {
+  const s = await setup();
+  const bravo = s.mk('Bravo').id;
+  const { cookie } = await s.login();
+  const alpha = (await s.me(cookie)).team.id;
+  s.solve(alpha, 'r1', 1, 30); s.solve(bravo, 'r1', 1, 30);
+  const del = (id, confirm) => s.adm('DELETE', `/teams/${id}`, { confirm });
+
+  assert.strictEqual((await s.call('DELETE', `/api/admin/teams/${alpha}`, { confirm: 'Alpha' }, {})).status, 401);
+  assert.strictEqual((await del(alpha, 'Bravo')).status, 400);
+  assert.strictEqual((await del(9999, 'Alpha')).status, 404);
+  assert.strictEqual((await del(alpha, 'Alpha')).status, 200);
+
+  assert.strictEqual((await fetch(s.base + '/api/me', { headers: { cookie } })).status, 401);
+  assert.strictEqual((await s.login()).res.status, 401);
+  for (const table of ['sessions', 'submissions', 'round_starts'])
+    assert.strictEqual(s.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE team_id = ?`).get(alpha).n, 0, table);
+  assert.deepStrictEqual((await s.board()).teams.map(t => [t.name, t.score]), [['Bravo', 100]]);
+  s.close();
+});
+
+test('end event: closes every round, blocks answers, needs END, works once', async () => {
+  const s = await setup();
+  const { cookie } = await s.login();
+  assert.strictEqual((await s.adm('POST', '/end', { confirm: 'END' })).status, 409);
+  await s.go();
+  const team = s.db.prepare("SELECT * FROM teams WHERE name = 'Alpha'").get();
+  await s.me(cookie);
+  assert.strictEqual((await s.adm('POST', '/end', {})).status, 400);
+  assert.strictEqual((await s.adm('POST', '/end', { confirm: 'END' })).status, 200);
+  assert.strictEqual((await s.adm('POST', '/end', { confirm: 'END' })).status, 409);
+
+  s.clock.t += 3600;
+  const me = await s.me(cookie);
+  assert.deepStrictEqual([me.status, me.current_round], ['finished', null]);
+  assert.strictEqual(me.rounds[1].state, 'locked');
+  const res = await s.post('/api/submit', { challenge: 'r1', flag: expectedFlag(SECRET, team.seed, 'r1') }, { cookie });
+  assert.strictEqual(res.status, 403);
+  s.close();
+});
+
 test('admin and leaderboard pages are served', async () => {
   const s = await setup();
   for (const p of ['/admin/', '/leaderboard/']) {

@@ -36,6 +36,10 @@ function getTeamState(db, team, now) {
   const insert = db.prepare('INSERT INTO round_starts (team_id, round_no, started_at) VALUES (?, ?, ?)');
   const markTimeout = db.prepare('UPDATE round_starts SET timed_out = 1 WHERE team_id = ? AND round_no = ?');
 
+  // After "End event" the clock stops there: no later round opens and nothing is left running.
+  const eventEnd = Number(getSetting(db, 'event_ended_at')) || 0;
+  if (eventEnd) now = Math.min(now, eventEnd);
+
   // Catch the team up: close finished rounds and open the next ones.
   db.transaction(() => {
     // A team added late (after Go) starts when it was created.
@@ -74,6 +78,8 @@ function getTeamState(db, team, now) {
     if (state === 'running' && !current) current = { no: r.no, deadline };
     return { ...r, state, started_at: row.started_at, deadline, cleared_at: row.cleared_at };
   });
+
+  if (eventEnd) current = null;
 
   return {
     status: current ? 'running' : 'finished',
