@@ -1,5 +1,8 @@
 // Admin API. Every route needs the header  x-admin-key: <ADMIN_PASSWORD>  (checked in requireAdmin).
 const express = require('express');
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
 const { getTeamState, clearRound, getSetting, setSetting } = require('../lib/timer');
 const { computeLeaderboard } = require('../lib/leaderboard');
 const { createTeam, resetPassword, TeamError } = require('../lib/teams');
@@ -23,16 +26,47 @@ function adminRoutes(db, { now, requireAdmin }) {
     });
   });
 
-  // "Go": every team's round 1 clock starts now. Works once.
-  router.post('/go', (req, res) => {
+  // Saves a full copy of the database before a restart wipes progress.
+  // Kept in its own folder, so the automatic backups never delete it.
+  async function saveRun() {
+    const dir = path.join(db.memory ? os.tmpdir() : path.dirname(db.name), 'runs');
+    fs.mkdirSync(dir, { recursive: true });
+    const file = `run-${new Date().toISOString().replace(/[:.]/g, '-')}.db`;
+    await db.backup(path.join(dir, file));
+    return file;
+  }
+
+  // "Go": every team's round 1 clock starts now.
+  // After "End event" it starts a fresh run: the old one is saved first, then progress and clocks are reset.
+  let starting = false;
+  router.post('/go', async (req, res, next) => {
     const started = getSetting(db, 'event_started_at');
-    if (started) return res.status(409).json({ error: 'Event already started', event_started_at: Number(started) });
-    const t = now();
-    setSetting(db, 'event_started_at', t);
-    res.json({ ok: true, event_started_at: t });
+    if (started && !getSetting(db, 'event_ended_at'))
+      return res.status(409).json({ error: 'Event already running', event_started_at: Number(started) });
+    if (starting) return res.status(409).json({ error: 'Already starting' });
+    starting = true;
+    try {
+      const backup = started ? await saveRun() : null; // if this fails, nothing is wiped
+      const t = now();
+      db.transaction(() => {
+        if (started) {
+          for (const table of ['submissions', 'round_starts', 'hint_uses', 'chat_log', 'lock_opens'])
+            db.prepare(`DELETE FROM ${table}`).run();
+          setSetting(db, 'event_ended_at', '');
+          setSetting(db, 'leaderboard_frozen_at', '');
+        }
+        setSetting(db, 'event_started_at', t);
+        setSetting(db, 'run_no', (Number(getSetting(db, 'run_no')) || 0) + 1);
+      })();
+      res.json({ ok: true, event_started_at: t, backup });
+    } catch (err) {
+      next(err);
+    } finally {
+      starting = false;
+    }
   });
 
-  // "End event": closes every round for every team. One way only; scores stay as they are.
+  // "End event": closes every round for every team. Scores stay as they are until the next start.
   router.post('/end', (req, res) => {
     if (!getSetting(db, 'event_started_at')) return res.status(409).json({ error: 'The event has not started' });
     if (getSetting(db, 'event_ended_at')) return res.status(409).json({ error: 'Event already ended' });

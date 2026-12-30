@@ -119,12 +119,15 @@
   <script src="finish.js"></script>
   <script>
     // Everything is written with textContent, never innerHTML, so team names can't inject HTML.
-    let state = null, offset = 0;
+    let state = null, offset = 0, run = null;
 
     async function load() {
       const res = await fetch('/api/me');
       if (res.status === 401) { location.href = '/'; return; }
       state = await res.json();
+      // The organisers started a new run: reload so no screen keeps anything from the old one.
+      if (run !== null && state.run !== run) { location.reload(); return; }
+      run = state.run;
       RoundIntro.update(state);
       MazeRound.update(state, load);
       InboxRound.update(state, load);
@@ -168,7 +171,7 @@
 
     load();
     setInterval(tick, 500);
-    setInterval(load, 10000);
+    setInterval(load, 3000);
   </script>
 </body>
 </html>

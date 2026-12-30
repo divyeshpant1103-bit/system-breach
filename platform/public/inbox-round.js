@@ -14,11 +14,18 @@
   };
   const style = $('style', '', '#inbox .card,#inbox details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;text-align:left}'
     + '#inbox summary{cursor:pointer}#inbox .body{white-space:pre-line;margin:10px 0}#inbox ul{padding-left:20px}'
-    + '#inbox button{background:none;border:1px solid var(--accent);border-radius:10px;padding:8px 14px;margin:0 8px 8px 0}');
+    + '#inbox button{background:none;border:1px solid var(--accent);border-radius:10px;padding:8px 14px;margin:0 8px 8px 0}'
+    + '#inbox .wrong summary,#inbox .wrong .body{opacity:.45}#inbox .wrong summary{text-decoration:line-through}');
   document.head.append(style);
   let shown = null, loading = false;
 
   const post = (url, body) => fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  function crossOut(d) {
+    d.classList.add('wrong');
+    const pick = d.querySelector('button');
+    if (pick) pick.remove();
+  }
 
   function mail(m, challenge, ui, refresh) {
     const d = $('details');
@@ -35,9 +42,12 @@
           const data = await res.json();
           ui.showTries(data);
           if (data.correct) { ui.say('Correct!'); refresh(); }
-          else if (res.ok) ui.say(data.costs_marks
-            ? 'Wrong mail. ' + WRONG_COST + ' points have been deducted.'
-            : 'Wrong mail. No points were deducted.');
+          else if (res.ok) {
+            crossOut(d);
+            ui.say(data.costs_marks
+              ? 'Wrong mail. ' + WRONG_COST + ' points have been deducted.'
+              : 'Wrong mail. No points were deducted.');
+          }
           else ui.say(data.retry_after ? 'Please wait ' + data.retry_after + ' seconds, then try again.' : data.error);
         } catch (err) { ui.say('Cannot reach the server. Tell a volunteer.'); }
       };
@@ -84,12 +94,18 @@
       nodes.push(notice, rule, count, holder, msg);
       hints(data.challenge, holder, ui);
     } else nodes.push($('p', 'label', 'The human mail from Round 2'));
-    box.replaceChildren(...nodes, ...data.mails.map(m => mail(m, data.challenge, ui, refresh)));
+    const wrong = new Set(data.wrong_picks || []);
+    const mails = data.mails.map(m => {
+      const d = mail(m, data.challenge, ui, refresh);
+      if (wrong.has(String(m.id))) crossOut(d);
+      return d;
+    });
+    box.replaceChildren(...nodes, ...mails);
   }
 
   async function update(state, refresh) {
     const round = state.status === 'running' ? state.current_round : null;
-    const open = round === 2; // round 3 uses NULL's phone
+    const open = round === 2 || round === 3;
     box.hidden = !open;
     if (!open || shown === round || loading) return;
     loading = true;

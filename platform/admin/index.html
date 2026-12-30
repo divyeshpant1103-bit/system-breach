@@ -46,11 +46,9 @@
     <div class="row" style="justify-content:space-between">
       <div><h1>Hack &amp; Seek admin</h1><div class="row" id="chips"></div></div>
       <div class="row">
-        <button id="goBtn">Start event (Go)</button>
+        <button id="goBtn">Start event</button>
         <button id="endBtn" class="danger">End event</button>
-        <button id="freezeBtn" class="ghost">Freeze leaderboard</button>
         <a class="chip" href="/leaderboard/" target="_blank" rel="noopener">Open leaderboard</a>
-        <button id="lockBtn" class="ghost">Lock</button>
       </div>
     </div>
 
@@ -147,12 +145,10 @@
       const chips = $('chips'); chips.replaceChildren(
         el('span', { class: 'chip ' + (st.event_started_at ? 'good' : 'warn') },
           st.event_started_at ? 'Event started ' + new Date(st.event_started_at * 1000).toLocaleTimeString() : 'Event not started'),
-        el('span', { class: 'chip ' + (st.frozen_at ? 'warn' : '') }, st.frozen_at ? 'Leaderboard FROZEN' : 'Leaderboard live'),
         el('span', { class: 'chip' }, st.teams + ' teams'));
-      $('goBtn').disabled = !!st.event_started_at;
+      $('goBtn').disabled = !!st.event_started_at && !st.event_ended_at;
       $('endBtn').disabled = !st.event_started_at || !!st.event_ended_at;
       if (st.event_ended_at) chips.append(el('span', { class: 'chip warn' }, 'Event ended ' + new Date(st.event_ended_at * 1000).toLocaleTimeString()));
-      $('freezeBtn').textContent = st.frozen_at ? 'Unfreeze leaderboard' : 'Freeze leaderboard';
 
       $('teamsEmpty').hidden = tm.teams.length > 0;
       $('teamsBody').replaceChildren(...tm.teams.sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name)).map(teamRow));
@@ -210,16 +206,19 @@
 
     // ---- Buttons ----
     $('goBtn').onclick = () => {
-      if (confirm('Start the event now? Every team\'s round 1 clock starts immediately. This can only be done once.'))
-        act(() => api('/go', 'POST', {}), 'Event started');
+      const question = lastStatus && lastStatus.event_ended_at
+        ? 'Start again? The last run is saved to a backup, then all progress, scores and clocks reset.'
+        : 'Start the event now? Every team\'s round 1 clock starts immediately.';
+      if (confirm(question))
+        act(async () => {
+          const r = await api('/go', 'POST', {});
+          toast(r.backup ? 'Started again. Last run saved as ' + r.backup : 'Event started');
+        });
     };
     $('endBtn').onclick = () => {
-      const typed = prompt('End the event for EVERY team? Open rounds close now and this cannot be undone.\nType END to confirm:');
+      const typed = prompt('End the event for EVERY team? Open rounds close now. You can start again later with fresh clocks.\nType END to confirm:');
       if (typed !== null) act(() => api('/end', 'POST', { confirm: typed }), 'Event ended');
     };
-    $('freezeBtn').onclick = () => act(() => api('/freeze', 'POST', { frozen: !(lastStatus && lastStatus.frozen_at) }),
-      lastStatus && lastStatus.frozen_at ? 'Leaderboard live again' : 'Leaderboard frozen');
-    $('lockBtn').onclick = () => lock('');
     $('saveGeneral').onclick = () => act(async () => {
       await api('/settings', 'POST', { login_open: $('loginOpen').checked, chat_msg_limit: Number($('chatLimit').value) });
     }, 'Settings saved');
@@ -237,7 +236,7 @@
       try { await refresh(); await loadSettings(); }
       catch (e) { return; } // wrong key: lock() already showed the gate
       clearInterval(pollTimer);
-      pollTimer = setInterval(() => refresh().catch(() => {}), 5000);
+      pollTimer = setInterval(() => refresh().catch(() => {}), 2000);
     }
     $('gateForm').onsubmit = (e) => {
       e.preventDefault();

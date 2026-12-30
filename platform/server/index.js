@@ -134,6 +134,7 @@ function createApp(db, opts = {}) {
     res.json({
       team: { id: req.team.id, name: req.team.name },
       now: t,
+      run: Number(getSetting(db, 'run_no')) || 0, // changes on every start, so team pages reload
       ...getTeamState(db, req.team, t),
     });
   });
